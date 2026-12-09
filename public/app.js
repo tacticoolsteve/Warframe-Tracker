@@ -667,7 +667,9 @@ $("#m-load").addEventListener("click", () => {
 });
 
 // Bookmarklet: runs on warframe.com while signed in, reads the account data, and opens this app.
-const bookmarklet = `javascript:(async()=>{try{const r=await fetch('/api/user-data',{credentials:'include'});const t=await r.text();let id=null;try{const j=JSON.parse(t);const v=[j.user_id,j.userId,j.account_id,j.accountId,j.id,j.user&&j.user.id].find(x=>typeof x==='string'&&/^[0-9a-f]{24}$/i.test(x));id=v||null}catch(e){}if(!id){const m=t.match(/[0-9a-f]{24}/i);id=m?m[0]:null}if(!id)throw 0;location.href='${location.origin}/?id='+id.toLowerCase()}catch(e){alert('Sign in at warframe.com first, then click this bookmark again.')}})()`;
+// The bookmarklet runs on warframe.com while the user is signed in. It looks for a 24 hex
+// account ID next to "user_id" in the page, then in the account pages, and opens this app.
+const bookmarklet = `javascript:(async()=>{const pick=t=>{const m=String(t).match(/"?user_?id"?\\s*[:=]\\s*"?([0-9a-f]{24})/i);return m?m[1].toLowerCase():null};try{let id=pick(document.documentElement.innerHTML);if(!id){for(const u of['/api/user-data','/en/user']){try{const r=await fetch(u,{credentials:'include'});id=pick(await r.text());if(id)break}catch(e){}}}if(!id)throw 0;location.href='${location.origin}/?id='+id}catch(e){alert('No account ID found on this page. Open warframe.com while signed in, then click the bookmark again. Or use the ID from your in-game Profile screen.')}})()`;
 
 const bmLink = $("#id-bookmarklet");
 if (bmLink) {
