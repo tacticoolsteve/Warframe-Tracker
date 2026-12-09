@@ -79,7 +79,16 @@
           </div>
         </div>
         <div class="search-row">
-          <input id="m-search" type="search" placeholder="Filter items — braton, prime, archwing…" autocomplete="off" />
+          <div class="filter-line">
+            <input id="m-search" type="search" placeholder="Filter items — braton, prime, archwing…" autocomplete="off" />
+            <select id="m-sort" class="select" title="Sort items">
+              <option value="progress">Closest to mastery</option>
+              <option value="mr-asc">Item MR: low to high</option>
+              <option value="mr-desc">Item MR: high to low</option>
+              <option value="name">Name A–Z</option>
+              <option value="category">Category</option>
+            </select>
+          </div>
           <div class="chips" id="m-chips"></div>
         </div>
         <div id="m-list" class="plan-body"></div>

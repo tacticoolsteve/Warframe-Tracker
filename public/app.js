@@ -35,7 +35,10 @@ $$(".tabs button").forEach((btn) =>
   btn.addEventListener("click", () => {
     $$(".tabs button").forEach((b) => b.classList.toggle("active", b === btn));
     $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${btn.dataset.tab}`));
-    if (btn.dataset.tab === "plan") renderPlan();
+    if (btn.dataset.tab === "plan") {
+      renderPlan();
+      maybeRefreshPlan();
+    }
     if (btn.dataset.tab === "mastery") openMastery();
     if (btn.dataset.tab === "farming") openFarming();
     if (btn.dataset.tab === "world" && !ws) loadWorld().catch((e) => toast(e.message, "err"));
@@ -431,7 +434,7 @@ function renderPlan() {
         const hit = p.target && unit != null && unit <= p.target;
         return `<div class="plan-row ${hit ? "hit" : ""}" data-i="${i}">
           <input type="checkbox" data-owned="${i}" ${p.owned ? "checked" : ""} title="Already have it" />
-          <div class="item">
+          <div class="item" data-open="${p.slug}" title="Show market orders">
             <img src="${asset(p.thumb)}" alt="" />
             <div style="min-width:0">
               <div class="nm">${esc(p.name)}</div>
@@ -439,7 +442,7 @@ function renderPlan() {
             </div>
           </div>
           <input type="number" min="1" max="99" value="${p.qty}" data-qty="${i}" />
-          <span class="num hide-sm">${plat(unit)}</span>
+          <span class="num hide-sm" title="Cheapest sell order on warframe.market">${plat(unit)}</span>
           <span class="num hide-sm">${plat(total)}</span>
           <input type="number" min="0" placeholder="—" value="${p.target ?? ""}" data-target="${i}" class="hide-sm" />
           <button class="mini" data-remove="${i}" title="Remove">×</button>
@@ -485,6 +488,20 @@ function renderPlan() {
       renderPlan();
     })
   );
+  body.querySelectorAll("[data-open]").forEach((el) =>
+    el.addEventListener("click", () => {
+      $('.tabs button[data-tab="market"]').click();
+      openDetail(el.dataset.open);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    })
+  );
+}
+
+// Prices on the plan are a snapshot. Refresh them when they are older than 10 minutes.
+function maybeRefreshPlan() {
+  if (!plan.length) return;
+  const last = Number(localStorage.getItem("tenno.planUpdatedAt") || 0);
+  if (Date.now() - last > 10 * 60_000) refreshPlanPrices();
 }
 
 async function refreshPlanPrices(onlySlugs) {
@@ -507,6 +524,7 @@ async function refreshPlanPrices(onlySlugs) {
     if (live) p.price = live.sell;
   }
   savePlan();
+  localStorage.setItem("tenno.planUpdatedAt", String(Date.now()));
   if ($("#view-plan").classList.contains("active")) renderPlan();
   const hits = plan.filter((p) => p.target && p.price != null && p.price <= p.target && !p.owned);
   if (onlySlugs == null && hits.length) toast(`${hits.length} item(s) at or below your target price`, "ok");
@@ -538,7 +556,7 @@ $("#plan-wtb").addEventListener("click", async () => {
 
 const ACCOUNT_KEY = "tenno.account";
 const PROFILES_KEY = "tenno.profiles";
-const mastery = { profile: null, items: null, xp: new Map(), category: null, q: "", onlyMissing: true };
+const mastery = { profile: null, items: null, xp: new Map(), category: null, q: "", onlyMissing: true, sort: "progress" };
 
 function loadProfiles() {
   try {
@@ -646,6 +664,28 @@ $("#m-search").addEventListener("input", (e) => {
   renderMastery();
 });
 
+$("#m-sort").addEventListener("change", (e) => {
+  mastery.sort = e.target.value;
+  renderMastery();
+});
+
+function compareMastery(a, b, mode) {
+  if (mode === "mr-asc" || mode === "mr-desc") {
+    const diff = mode === "mr-asc" ? a.mr - b.mr : b.mr - a.mr;
+    return diff || a.n.localeCompare(b.n);
+  }
+  if (mode === "name") return a.n.localeCompare(b.n);
+  if (mode === "category") return a.c.localeCompare(b.c) || a.n.localeCompare(b.n);
+  // closest to mastery: items in progress first, then the lowest MR requirement
+  const sa = masteryStatus(a);
+  const sb = masteryStatus(b);
+  if (sa.done !== sb.done) return sa.done ? 1 : -1;
+  const pa = sa.xp > 0 ? sa.pct : -1;
+  const pb = sb.xp > 0 ? sb.pct : -1;
+  if (pa !== pb) return pb - pa;
+  return a.mr - b.mr || a.n.localeCompare(b.n);
+}
+
 function renderMasteryChips() {
   if (!mastery.items) return;
   const counts = new Map();
@@ -696,7 +736,7 @@ function renderMastery() {
 
   rows = rows
     .slice()
-    .sort((a, b) => a.mr - b.mr || a.n.localeCompare(b.n))
+    .sort((a, b) => compareMastery(a, b, mastery.sort))
     .slice(0, 300);
 
   if (!rows.length) {
