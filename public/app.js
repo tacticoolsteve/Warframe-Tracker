@@ -558,7 +558,7 @@ const ACCOUNT_KEY = "tenno.account";
 const PROFILES_KEY = "tenno.profiles";
 const mastery = { profile: null, items: null, xp: new Map(), category: null, q: "", onlyMissing: true, sort: "progress" };
 
-// Accept a plain ID, a profile URL, a JSON snippet or an EE.log line. Find the 24 hex ID inside.
+// Accept a plain ID, a profile link, or any text that holds one. Find the 24 hex ID inside.
 function idFromText(text) {
   const match = String(text ?? "").match(/[0-9a-f]{24}/i);
   return match ? match[0].toLowerCase() : null;
@@ -737,7 +737,7 @@ function renderMastery() {
     $("#m-mr").textContent = "—";
     $("#m-mastered").textContent = "—";
     $("#m-missing").textContent = "—";
-    list.innerHTML = `<div class="plan-empty">Enter your account ID and press Load profile.<br><span class="muted">Find it in your Warframe EE.log after “AccountId:”, or at warframe.com/api/user-data after “user_id”.</span></div>`;
+    list.innerHTML = `<div class="plan-empty">Enter your account ID and press Load profile.<br><span class="muted">In game, open Profile — the ID is at the top.</span></div>`;
     return;
   }
 
