@@ -73,7 +73,12 @@
           <div class="stat"><span>Missing</span><b id="m-missing">—</b></div>
           <div class="actions">
             <select id="m-profiles" class="select" title="Saved operators"></select>
-            <input id="m-id" placeholder="Paste your account ID, profile link, or the whole page" autocomplete="off" />
+            <input
+              id="m-id"
+              placeholder="Paste your account ID"
+              title="Accepts an ID, a profile link, or the text from warframe.com/api/user-data"
+              autocomplete="off"
+            />
             <button class="btn" id="m-load">Load profile</button>
             <button class="btn ghost" id="m-refresh" title="Fetch the profile again">Refresh</button>
             <button class="btn ghost" id="m-link" title="Copy a link that opens this profile">Copy my link</button>
@@ -83,15 +88,13 @@
           <p>
             <b>How to get your ID:</b> sign in at
             <a href="https://www.warframe.com/api/user-data" target="_blank" rel="noreferrer">warframe.com/api/user-data</a>
-            and paste the whole page above — the app finds the number for you. In game, your
-            <b>Profile</b> screen also shows it at the top.
+            and paste that page above. The in-game <b>Profile</b> screen shows it too.
           </p>
           <p>
-            <b>One-click way:</b> drag
+            <b>Or drag</b>
             <a class="btn ghost btn-sm" id="id-bookmarklet" href="#" draggable="true">Get my ID</a>
-            to your bookmarks bar. Open warframe.com while signed in, then click the bookmark:
-            it opens this app with your profile loaded.
-            <button class="btn ghost btn-sm" id="id-bm-copy">Copy bookmarklet code</button>
+            to your bookmarks bar, then click it on warframe.com.
+            <button class="btn ghost btn-sm" id="id-bm-copy">Copy code</button>
           </p>
         </div>
         <div class="search-row">
