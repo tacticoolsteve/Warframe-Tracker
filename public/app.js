@@ -659,33 +659,11 @@ $("#m-refresh").addEventListener("click", () => {
 $("#m-load").addEventListener("click", () => {
   const id = idFromText($("#m-id").value);
   if (!id) {
-    toast("Paste your ID, or open warframe.com/api/user-data and copy that page", "err");
+    toast("Paste your account ID (24 letters and numbers)", "err");
     return;
   }
   mastery.profile = null;
   loadProfile(id);
-});
-
-// Bookmarklet: runs on warframe.com while signed in, reads the account data, and opens this app.
-// The bookmarklet runs on warframe.com while the user is signed in. It looks for a 24 hex
-// account ID next to "user_id" in the page, then in the account pages, and opens this app.
-const bookmarklet = `javascript:(async()=>{const pick=t=>{const m=String(t).match(/"?user_?id"?\\s*[:=]\\s*"?([0-9a-f]{24})/i);return m?m[1].toLowerCase():null};try{let id=pick(document.documentElement.innerHTML);if(!id){for(const u of['/api/user-data','/en/user']){try{const r=await fetch(u,{credentials:'include'});id=pick(await r.text());if(id)break}catch(e){}}}if(!id)throw 0;location.href='${location.origin}/?id='+id}catch(e){alert('No account ID found on this page. Open warframe.com while signed in, then click the bookmark again. Or use the ID from your in-game Profile screen.')}})()`;
-
-const bmLink = $("#id-bookmarklet");
-if (bmLink) {
-  bmLink.setAttribute("href", bookmarklet);
-  bmLink.addEventListener("click", (e) => {
-    e.preventDefault();
-    toast("Drag the button to your bookmarks bar, then click it on warframe.com");
-  });
-}
-$("#id-bm-copy").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(bookmarklet);
-    toast("Bookmarklet copied. Make a bookmark and paste it as the address.", "ok");
-  } catch {
-    toast("Copy failed. Select the code with your mouse instead.");
-  }
 });
 
 $("#m-link").addEventListener("click", async () => {
