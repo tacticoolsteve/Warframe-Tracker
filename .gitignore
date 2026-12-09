@@ -1,0 +1,4 @@
+tmp/
+node_modules/
+server.log
+data/items-raw.json

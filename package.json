@@ -1,0 +1,10 @@
+{
+  "name": "tenno-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-hosted Warframe market + farm planner + world state tracker",
+  "scripts": {
+    "start": "bun run server.ts"
+  },
+  "type": "module"
+}

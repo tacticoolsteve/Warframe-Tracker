@@ -1,0 +1,6 @@
+node_modules
+tmp
+server.log
+data/items-raw.json
+*.png
+.git

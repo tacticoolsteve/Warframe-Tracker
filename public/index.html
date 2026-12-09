@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Warframe Tracker</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">WARFRAME <b>TRACKER</b><span class="tagline">Track, plan, and master your arsenal</span></div>
+      <nav class="tabs">
+        <button data-tab="market" class="active">Market</button>
+        <button data-tab="plan">My Plan <span id="plan-count" class="badge">0</span></button>
+        <button data-tab="mastery">Mastery</button>
+        <button data-tab="farming">Farming</button>
+        <button data-tab="world">World State</button>
+      </nav>
+      <div class="clock" id="clock">--:--</div>
+    </header>
+
+    <main>
+      <section id="view-market" class="view active">
+        <div class="search-row">
+          <input
+            id="search"
+            type="search"
+            placeholder="Search an item — volt prime set, arcane energize, forma…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <div class="chips" id="chips"></div>
+        </div>
+        <div class="market-grid">
+          <div class="results-wrap">
+            <div class="hint" id="results-hint"></div>
+            <div id="results" class="results"></div>
+          </div>
+          <aside id="detail" class="detail">
+            <div class="empty-state">
+              <div class="orb"></div>
+              <p>Search or pick an item to see live platinum prices, orders and the 90-day price history.</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section id="view-plan" class="view">
+        <div class="plan-head">
+          <div class="stat">
+            <span>Items</span><b id="plan-items">0</b>
+          </div>
+          <div class="stat">
+            <span>Buy cost</span><b><span id="plan-cost">0</span>p</b>
+          </div>
+          <div class="actions">
+            <button id="plan-refresh" class="btn">Refresh prices</button>
+            <button id="plan-wtb" class="btn">Copy WTB list</button>
+            <button id="plan-clear" class="btn ghost">Clear</button>
+          </div>
+        </div>
+        <div id="plan-body" class="plan-body"></div>
+        <p class="hint">
+          Saved in this browser only. Set a target price to highlight items that dropped to your price.
+        </p>
+      </section>
+
+      <section id="view-mastery" class="view">
+        <div class="plan-head">
+          <div class="stat"><span>Operator</span><b id="m-name">—</b></div>
+          <div class="stat"><span>Mastery rank</span><b id="m-mr">—</b></div>
+          <div class="stat"><span>Mastered</span><b id="m-mastered">—</b></div>
+          <div class="stat"><span>Missing</span><b id="m-missing">—</b></div>
+          <div class="actions">
+            <select id="m-profiles" class="select" title="Saved operators"></select>
+            <input id="m-id" placeholder="Account ID (24 hex characters)" autocomplete="off" />
+            <button class="btn" id="m-load">Load profile</button>
+            <button class="btn ghost" id="m-refresh" title="Fetch the profile again">Refresh</button>
+          </div>
+        </div>
+        <div class="search-row">
+          <input id="m-search" type="search" placeholder="Filter items — braton, prime, archwing…" autocomplete="off" />
+          <div class="chips" id="m-chips"></div>
+        </div>
+        <div id="m-list" class="plan-body"></div>
+        <p class="hint">
+          Rank 30 counts as mastered, rank 40 items need rank 40. Click an item to look it up on the market.
+          Save several account IDs and switch with the dropdown.
+        </p>
+      </section>
+
+      <section id="view-farming" class="view">
+        <div id="f-body" class="farm-body"></div>
+      </section>
+
+      <section id="view-world" class="view">
+        <div id="world" class="world"></div>
+      </section>
+    </main>
+
+    <div id="toasts" class="toasts"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>

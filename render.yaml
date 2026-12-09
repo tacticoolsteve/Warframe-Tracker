@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: warframe-tracker
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
