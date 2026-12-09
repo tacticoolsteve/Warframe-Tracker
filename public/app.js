@@ -558,6 +558,12 @@ const ACCOUNT_KEY = "tenno.account";
 const PROFILES_KEY = "tenno.profiles";
 const mastery = { profile: null, items: null, xp: new Map(), category: null, q: "", onlyMissing: true, sort: "progress" };
 
+// Accept a plain ID, a profile URL, a JSON snippet or an EE.log line. Find the 24 hex ID inside.
+function idFromText(text) {
+  const match = String(text ?? "").match(/[0-9a-f]{24}/i);
+  return match ? match[0].toLowerCase() : null;
+}
+
 function loadProfiles() {
   try {
     const list = JSON.parse(localStorage.getItem(PROFILES_KEY) || "[]");
@@ -651,10 +657,25 @@ $("#m-refresh").addEventListener("click", () => {
 });
 
 $("#m-load").addEventListener("click", () => {
-  const id = $("#m-id").value.trim().toLowerCase();
-  if (!/^[0-9a-f]{24}$/.test(id)) return toast("Account ID must be 24 hex characters", "err");
+  const id = idFromText($("#m-id").value);
+  if (!id) {
+    toast("Paste your ID, or open warframe.com/api/user-data and copy that page", "err");
+    return;
+  }
   mastery.profile = null;
   loadProfile(id);
+});
+
+$("#m-link").addEventListener("click", async () => {
+  const id = mastery.profile?.id ?? localStorage.getItem(ACCOUNT_KEY) ?? "";
+  if (!id) return toast("Load a profile first", "err");
+  const url = `${location.origin}/?id=${id}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("Profile link copied", "ok");
+  } catch {
+    toast(url);
+  }
 });
 $("#m-id").addEventListener("keydown", (e) => {
   if (e.key === "Enter") $("#m-load").click();
@@ -1248,3 +1269,10 @@ updatePlanBadge();
 renderPlan();
 search();
 refreshPlanPrices();
+
+// A shared link like /?id=<account id> opens that profile.
+const sharedId = idFromText(new URLSearchParams(location.search).get("id") ?? "");
+if (sharedId) {
+  localStorage.setItem(ACCOUNT_KEY, sharedId);
+  setTimeout(() => $('.tabs button[data-tab="mastery"]').click(), 400);
+}

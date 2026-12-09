@@ -447,11 +447,15 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 }
 .filter-line #m-search:focus { border-color: var(--gold-dim); box-shadow: 0 0 0 3px #cfab631a; }
 .filter-line .select { padding: 10px; }
+.help-line { margin: 10px 2px 0; line-height: 1.55; }
+.help-line a { color: var(--gold); text-decoration: none; border-bottom: 1px dotted var(--gold-dim); }
+.help-line a:hover { border-bottom-color: var(--gold); }
+
 @media (max-width: 640px) {
   .filter-line { flex-direction: column; align-items: stretch; }
 }
 #m-id {
-  width: 250px;
+  width: 320px;
   padding: 6px 10px;
   border-radius: 8px;
   border: 1px solid var(--line);

@@ -73,11 +73,18 @@
           <div class="stat"><span>Missing</span><b id="m-missing">—</b></div>
           <div class="actions">
             <select id="m-profiles" class="select" title="Saved operators"></select>
-            <input id="m-id" placeholder="Account ID (24 hex characters)" autocomplete="off" />
+            <input id="m-id" placeholder="Paste your account ID, profile link, or the whole page" autocomplete="off" />
             <button class="btn" id="m-load">Load profile</button>
             <button class="btn ghost" id="m-refresh" title="Fetch the profile again">Refresh</button>
+            <button class="btn ghost" id="m-link" title="Copy a link that opens this profile">Copy my link</button>
           </div>
         </div>
+        <p class="hint help-line">
+          <b>How to get your ID:</b> sign in at
+          <a href="https://www.warframe.com/api/user-data" target="_blank" rel="noreferrer">warframe.com/api/user-data</a>
+          and copy the text after <b>user_id</b>. Paste it above — the app finds the number for you.
+          It also accepts a profile link, or the account data you copy from the page.
+        </p>
         <div class="search-row">
           <div class="filter-line">
             <input id="m-search" type="search" placeholder="Filter items — braton, prime, archwing…" autocomplete="off" />
@@ -94,7 +101,7 @@
         <div id="m-list" class="plan-body"></div>
         <p class="hint">
           Rank 30 counts as mastered, rank 40 items need rank 40. Click an item to look it up on the market.
-          Save several account IDs and switch with the dropdown.
+          Save several account IDs and switch with the dropdown. Use “Copy my link” to send your profile to a friend.
         </p>
       </section>
 
