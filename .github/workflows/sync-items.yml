@@ -1,0 +1,29 @@
+name: Sync item lists
+
+# Rebuilds data/*.json from DE's item dump, then commits. Render redeploys on push.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun run scripts/sync-items.ts
+      - name: Commit changes
+        run: |
+          git config user.name "Warframe Tracker Bot"
+          git config user.email "warframe-tracker@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then
+            echo "No item changes"
+          else
+            git commit -m "Sync item lists with DE data"
+            git push
+          fi

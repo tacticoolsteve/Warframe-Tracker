@@ -4,7 +4,8 @@
   "private": true,
   "description": "Self-hosted Warframe market + farm planner + world state tracker",
   "scripts": {
-    "start": "bun run server.ts"
+    "start": "bun run server.ts",
+    "sync": "bun run scripts/sync-items.ts"
   },
   "type": "module"
 }
