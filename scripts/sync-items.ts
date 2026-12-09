@@ -103,5 +103,15 @@ const items = (market.data ?? [])
   }))
   .sort((a: any, b: any) => a.name.localeCompare(b.name));
 if (!items.length) throw new Error("market item list is empty");
-save("market-items.json", { fetchedAt: Date.now(), items });
+const marketPath = join(DATA, "market-items.json");
+let sameItems = false;
+try {
+  const old = JSON.parse(readFileSync(marketPath, "utf8"));
+  sameItems = JSON.stringify(old.items) === JSON.stringify(items);
+} catch {}
+if (sameItems) {
+  console.log("market-items.json: unchanged");
+} else {
+  save("market-items.json", { fetchedAt: Date.now(), items });
+}
 console.log(`market ${items.length}`);
