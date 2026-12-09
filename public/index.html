@@ -79,12 +79,21 @@
             <button class="btn ghost" id="m-link" title="Copy a link that opens this profile">Copy my link</button>
           </div>
         </div>
-        <p class="hint help-line">
-          <b>How to get your ID:</b> sign in at
-          <a href="https://www.warframe.com/api/user-data" target="_blank" rel="noreferrer">warframe.com/api/user-data</a>
-          and copy the text after <b>user_id</b>. Paste it above — the app finds the number for you.
-          It also accepts a profile link, or the account data you copy from the page.
-        </p>
+        <div class="hint help-line">
+          <p>
+            <b>How to get your ID:</b> sign in at
+            <a href="https://www.warframe.com/api/user-data" target="_blank" rel="noreferrer">warframe.com/api/user-data</a>
+            and paste the whole page above — the app finds the number for you. In game, your
+            <b>Profile</b> screen also shows it at the top.
+          </p>
+          <p>
+            <b>One-click way:</b> drag
+            <a class="btn ghost btn-sm" id="id-bookmarklet" href="#" draggable="true">Get my ID</a>
+            to your bookmarks bar. Open warframe.com while signed in, then click the bookmark:
+            it opens this app with your profile loaded.
+            <button class="btn ghost btn-sm" id="id-bm-copy">Copy bookmarklet code</button>
+          </p>
+        </div>
         <div class="search-row">
           <div class="filter-line">
             <input id="m-search" type="search" placeholder="Filter items — braton, prime, archwing…" autocomplete="off" />

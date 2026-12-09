@@ -666,6 +666,26 @@ $("#m-load").addEventListener("click", () => {
   loadProfile(id);
 });
 
+// Bookmarklet: runs on warframe.com while signed in, reads the account data, and opens this app.
+const bookmarklet = `javascript:(async()=>{try{const r=await fetch('/api/user-data',{credentials:'include'});const t=await r.text();let id=null;try{const j=JSON.parse(t);const v=[j.user_id,j.userId,j.account_id,j.accountId,j.id,j.user&&j.user.id].find(x=>typeof x==='string'&&/^[0-9a-f]{24}$/i.test(x));id=v||null}catch(e){}if(!id){const m=t.match(/[0-9a-f]{24}/i);id=m?m[0]:null}if(!id)throw 0;location.href='${location.origin}/?id='+id.toLowerCase()}catch(e){alert('Sign in at warframe.com first, then click this bookmark again.')}})()`;
+
+const bmLink = $("#id-bookmarklet");
+if (bmLink) {
+  bmLink.setAttribute("href", bookmarklet);
+  bmLink.addEventListener("click", (e) => {
+    e.preventDefault();
+    toast("Drag the button to your bookmarks bar, then click it on warframe.com");
+  });
+}
+$("#id-bm-copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(bookmarklet);
+    toast("Bookmarklet copied. Make a bookmark and paste it as the address.", "ok");
+  } catch {
+    toast("Copy failed. Select the code with your mouse instead.");
+  }
+});
+
 $("#m-link").addEventListener("click", async () => {
   const id = mastery.profile?.id ?? localStorage.getItem(ACCOUNT_KEY) ?? "";
   if (!id) return toast("Load a profile first", "err");
