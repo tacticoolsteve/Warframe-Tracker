@@ -551,8 +551,9 @@ function renderPlan() {
   const priced = plan.filter((p) => p.price != null);
   const cost = priced.reduce((sum, p) => sum + p.price, 0);
   const costEl = $("#plan-cost");
-  costEl.textContent = priced.length ? `${cost.toLocaleString("en-US")}p` : "—";
-  costEl.classList.toggle("muted", !priced.length);
+  // No priced item, or a total of zero: show the same dash as the rows.
+  costEl.textContent = cost > 0 ? `${cost.toLocaleString("en-US")}p` : "—";
+  costEl.classList.toggle("muted", cost <= 0);
   $("#plan-items").textContent = String(plan.length);
   updatePlanBadge();
   fillPlanAcq();
