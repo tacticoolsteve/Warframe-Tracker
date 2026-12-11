@@ -8,7 +8,7 @@
   </head>
   <body>
     <header class="topbar">
-      <div class="brand">WARFRAME <b>TRACKER</b><span class="tagline">Track, plan, and master your arsenal</span></div>
+      <div class="brand">WARFRAME <b>TRACKER</b></div>
       <nav class="tabs">
         <button data-tab="market" class="active">Market</button>
         <button data-tab="plan">My Plan <span id="plan-count" class="badge">0</span></button>
@@ -16,7 +16,21 @@
         <button data-tab="farming">Farming</button>
         <button data-tab="world">World State</button>
       </nav>
-      <div class="clock" id="clock">--:--</div>
+      <a
+        class="discord"
+        href="https://discord.gg/EVTsdx9rSD"
+        target="_blank"
+        rel="noreferrer"
+        title="Join the Discord"
+        aria-label="Join the Discord"
+      >
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M20.317 4.369A19.791 19.791 0 0 0 15.885 3c-.2.36-.43.85-.588 1.24a18.27 18.27 0 0 0-5.594 0A12.64 12.64 0 0 0 9.11 3a19.736 19.736 0 0 0-4.432 1.369C1.297 9.28.55 14.08.918 18.811A19.9 19.9 0 0 0 6.03 21.4c.404-.55.764-1.135 1.07-1.75-.587-.22-1.147-.49-1.677-.806.14-.103.277-.21.409-.32 3.23 1.49 6.72 1.49 9.91 0 .134.11.27.217.409.32-.53.317-1.092.587-1.68.807.306.614.666 1.199 1.071 1.749a19.87 19.87 0 0 0 5.113-2.59c.43-5.177-.838-9.937-3.33-14.442ZM8.02 15.331c-.99 0-1.805-.91-1.805-2.03 0-1.12.798-2.03 1.805-2.03 1.015 0 1.83.917 1.806 2.03 0 1.12-.799 2.03-1.806 2.03Zm6.64 0c-.99 0-1.805-.91-1.805-2.03 0-1.12.798-2.03 1.805-2.03 1.015 0 1.83.917 1.806 2.03 0 1.12-.79 2.03-1.806 2.03Z"
+          />
+        </svg>
+      </a>
     </header>
 
     <main>
@@ -38,7 +52,6 @@
           </div>
           <aside id="detail" class="detail">
             <div class="empty-state">
-              <div class="orb"></div>
               <p>Search or pick an item to see live platinum prices, orders and the 90-day price history.</p>
             </div>
           </aside>

@@ -1463,15 +1463,7 @@ function tickTimers() {
   });
 }
 
-function tickClock() {
-  $("#clock").textContent = new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-}
-
-setInterval(() => {
-  tickClock();
-  tickTimers();
-}, 1000);
-tickClock();
+setInterval(tickTimers, 1000);
 
 /* ------------------------------ boot ------------------------------ */
 

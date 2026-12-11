@@ -19,34 +19,26 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+html {
+  background: var(--bg);
+}
 body {
-  background:
-    radial-gradient(1100px 520px at 82% -12%, #2a090c 0%, transparent 62%),
-    radial-gradient(900px 460px at 4% -8%, #190508 0%, transparent 55%),
-    radial-gradient(1400px 800px at 50% 120%, #120609 0%, transparent 65%),
-    var(--bg);
+  background: var(--bg);
   color: var(--text);
   font: 14px/1.45 "Segoe UI", Inter, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+/* One fixed smoke layer, so the page looks the same at any scroll depth. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
-  pointer-events: none;
   z-index: 0;
-  opacity: 0.5;
-  background-image:
-    radial-gradient(1px 1px at 12% 18%, #ff5a4ecc, transparent),
-    radial-gradient(1px 1px at 28% 42%, #ffffff66, transparent),
-    radial-gradient(1px 1px at 43% 12%, #ff5a4eaa, transparent),
-    radial-gradient(1px 1px at 58% 62%, #ffffff55, transparent),
-    radial-gradient(1px 1px at 71% 28%, #ff5a4ebb, transparent),
-    radial-gradient(1px 1px at 84% 74%, #ffffff66, transparent),
-    radial-gradient(1px 1px at 92% 34%, #ff5a4eaa, transparent),
-    radial-gradient(1px 1px at 7% 78%, #ffffff77, transparent),
-    radial-gradient(1px 1px at 35% 88%, #ff5a4e88, transparent),
-    radial-gradient(1px 1px at 64% 8%, #ffffff66, transparent);
+  pointer-events: none;
+  background:
+    radial-gradient(1200px 620px at 78% -8%, #2b0b0f 0%, transparent 62%),
+    radial-gradient(900px 520px at 6% 4%, #17060a 0%, transparent 58%),
+    radial-gradient(1400px 760px at 50% 118%, #120609 0%, transparent 66%);
 }
 main, .topbar { position: relative; z-index: 1; }
 button, input { font: inherit; color: inherit; }
@@ -80,14 +72,17 @@ a { color: var(--gold); }
   white-space: nowrap;
 }
 .brand b { color: var(--gold); font-weight: 700; text-shadow: 0 0 14px #d1242a80; }
-.tagline {
-  margin-left: 14px;
-  letter-spacing: 0.04em;
-  font-size: 11px;
+.discord {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
   color: var(--muted);
-  display: none;
+  border: 1px solid transparent;
 }
-@media (min-width: 1160px) { .tagline { display: inline; } }
+.discord:hover { color: var(--gold); border-color: var(--gold-dim); }
 .tabs { display: flex; gap: 4px; flex: 1; }
 .tabs button {
   background: transparent;
@@ -123,7 +118,6 @@ a { color: var(--gold); }
   font-weight: 700;
   text-align: center;
 }
-.clock { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
 
 main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 .view { display: none; }
@@ -237,16 +231,6 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 }
 .empty-state { text-align: center; color: var(--muted); padding: 70px 20px; }
 .empty-state p { max-width: 300px; margin: 14px auto 0; }
-.orb {
-  width: 54px;
-  height: 54px;
-  margin: 0 auto;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #ff8b7b, #c11d22 40%, #33080b 70%);
-  box-shadow: 0 0 46px #c11d2266;
-  animation: pulse 3.5s ease-in-out infinite;
-}
-@keyframes pulse { 50% { box-shadow: 0 0 16px #c11d2233; } }
 
 .d-head { display: flex; gap: 12px; align-items: flex-start; }
 .d-head img { width: 64px; height: 64px; object-fit: contain; border-radius: 8px; background: var(--panel2); }
