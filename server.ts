@@ -460,8 +460,10 @@ const server = Bun.serve({
       const filePath = join(PUBLIC, rel);
       if (!filePath.startsWith(PUBLIC)) return new Response("forbidden", { status: 403 });
       const file = Bun.file(filePath);
-      if (await file.exists()) return new Response(file);
-      return new Response(Bun.file(join(PUBLIC, "index.html")));
+      // Always revalidate: an old cached app.js must not run against a new page.
+      const headers = { "cache-control": "no-cache" };
+      if (await file.exists()) return new Response(file, { headers });
+      return new Response(Bun.file(join(PUBLIC, "index.html")), { headers });
     } catch (err: any) {
       console.error(path, String(err?.message ?? err));
       return json({ error: String(err?.message ?? err) }, 502);
