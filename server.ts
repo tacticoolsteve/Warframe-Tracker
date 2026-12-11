@@ -192,7 +192,10 @@ async function ordersFor(slug: string) {
       rep: o.user?.reputation ?? 0,
     },
   });
-  const live = all.filter((o) => o.visible !== false);
+  // Only offers from people who can answer now. Offline orders are old prices.
+  const live = all.filter(
+    (o) => o.visible !== false && (o.user?.status === "ingame" || o.user?.status === "online")
+  );
   const sells = live
     .filter((o) => o.type === "sell")
     .sort((a, b) => a.platinum - b.platinum || (b.user?.reputation ?? 0) - (a.user?.reputation ?? 0))
@@ -240,14 +243,12 @@ async function priceOf(slug: string) {
     const pick = (list: Order[]) => (maxRank != null ? list.filter((o) => o.rank === maxRank) : list);
     const s = pick(sells);
     const b = pick(buys);
-    const onlineSells = s.filter((o) => o.user.status === "ingame");
-    const onlineBuys = b.filter((o) => o.user.status === "ingame");
     return {
       slug,
-      sell: (onlineSells[0] ?? s[0])?.platinum ?? null,
-      buy: (onlineBuys[0] ?? b[0])?.platinum ?? null,
-      onlineSell: onlineSells.length,
-      onlineBuy: onlineBuys.length,
+      sell: s[0]?.platinum ?? null,
+      buy: b[0]?.platinum ?? null,
+      onlineSell: s.filter((o) => o.user.status === "ingame").length,
+      onlineBuy: b.filter((o) => o.user.status === "ingame").length,
       maxRank,
     };
   } catch {

@@ -164,7 +164,7 @@ function renderResults() {
           <div class="nm">${esc(it.name)}</div>
           <div class="tags">${esc(it.tags.filter((t) => t !== "component").slice(0, 3).join(" · "))}</div>
         </div>
-        <div class="price" data-price="${it.slug}"><span class="spin">…</span></div>
+        <div class="price" data-price="${it.slug}">${priceHtmlFor(it.slug)}</div>
         <button class="mini" data-add="${it.slug}" title="Add to farm plan">+</button>
       </div>`
     )
@@ -184,6 +184,11 @@ $("#results").addEventListener("click", (e) => {
   if (row) openDetail(row.dataset.slug);
 });
 
+function priceHtmlFor(slug) {
+  const p = market.prices.get(slug);
+  return p ? priceCell(p) : `<span class="spin">…</span>`;
+}
+
 function priceCell(p) {
   if (!p || p.error) return `<span class="spin">retry</span>`;
   if (p.sell == null) return `<div class="spin">no orders</div>`;
@@ -191,10 +196,14 @@ function priceCell(p) {
   return `<div class="sell">${p.sell}p<span class="rank">${rank}</span></div>`;
 }
 
+// Prices live for one minute. A cached price is drawn at once, then refreshed.
 async function fillPrices(slugs) {
-  const missing = slugs.filter((s) => !market.prices.has(s));
-  for (let i = 0; i < missing.length; i += 8) {
-    const chunk = missing.slice(i, i + 8);
+  const stale = slugs.filter((s) => {
+    const p = market.prices.get(s);
+    return !p || Date.now() - (p.t || 0) > 60_000;
+  });
+  for (let i = 0; i < stale.length; i += 8) {
+    const chunk = stale.slice(i, i + 8);
     try {
       const data = await api(`/api/prices?slugs=${chunk.join(",")}`);
       for (const p of data.prices) {
@@ -203,6 +212,7 @@ async function fillPrices(slugs) {
           if (cell) cell.innerHTML = `<span class="spin">retry</span>`;
           continue;
         }
+        p.t = Date.now();
         market.prices.set(p.slug, p);
         if (cell) cell.innerHTML = priceCell(p);
       }
@@ -318,22 +328,41 @@ function renderDetail() {
       detailRank = rankSelect.value === "all" ? null : Number(rankSelect.value);
       renderDetail();
     });
+  $$("#detail .order").forEach((el) =>
+    el.addEventListener("click", () => {
+      const msg = `/w ${el.dataset.who} Hi! I want to buy: ${el.dataset.item} for ${el.dataset.plat}p (warframe.market)`;
+      copyText(msg, `Copied message to ${el.dataset.who}`);
+    })
+  );
 }
 
-function orderList(orders) {
-  if (!orders?.length) return `<div class="callout">No sellers right now.</div>`;
-  return orders
-    .slice(0, 10)
+// Only offers from players who are in the game or online now.
+async function copyText(text, okMsg) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(okMsg, "ok");
+  } catch {
+    toast(text);
+  }
+}
+
+function orderList(orders, name) {
+  const live = (orders ?? []).filter((o) => o.user.status === "ingame" || o.user.status === "online");
+  if (!live.length) return `<div class="callout">No sellers online right now.</div>`;
+  return `<p class="hint">Click an offer to copy the message.</p>${live
+    .slice(0, 6)
     .map(
       (o) => `
-      <div class="order">
-        <span class="dot ${o.user.status === "ingame" ? "ingame" : o.user.status === "online" ? "online" : ""}"></span>
+      <div class="order" data-who="${esc(o.user.name)}" data-plat="${o.platinum}" data-item="${esc(name)}" title="Copy message to ${esc(
+        o.user.name
+      )}">
+        <span class="dot ${o.user.status === "ingame" ? "ingame" : "online"}"></span>
         <span class="plat">${o.platinum}p</span>
         <span class="who">${esc(o.user.name)}</span>
         <span class="qty">×${o.quantity}${o.rank != null ? ` · r${o.rank}` : ""}</span>
       </div>`
     )
-    .join("");
+    .join("")}`;
 }
 
 /* ------------------------------ chart ------------------------------ */
