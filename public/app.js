@@ -1427,7 +1427,10 @@ function renderFarming() {
       <div class="stat"><span>Ready to level</span><b>${ready.length}</b></div>
       <div class="stat"><span>In progress</span><b>${inProgress.length}</b></div>
       <div class="stat"><span>Locked by rank</span><b>${locked.length}</b></div>
-      <div class="actions"><button class="btn" id="f-plan-all">Add top 5 to plan</button></div>
+      <div class="actions">
+        <button class="btn" id="f-plan-all">Add top 5 to plan</button>
+        <button class="btn ghost" id="f-refresh" title="Get new prices and fissures">Refresh</button>
+      </div>
     </div>
     <p class="hint">Ready to level: unmastered items at or below your rank. Rank 30 items count as done.</p>
 
@@ -1589,6 +1592,24 @@ $("#f-body").addEventListener("click", (e) => {
   if (e.target.closest("#f-plan-all")) {
     farmSuggestions.slice(0, 5).forEach((s) => addToPlan({ slug: s.it.s ?? null, name: s.it.n, thumb: s.it.t }));
     toast("Top 5 added to your plan", "ok");
+    return;
+  }
+  if (e.target.closest("#f-refresh")) {
+    // New prices and new fissures for the same item list.
+    const btn = e.target.closest("#f-refresh");
+    btn.disabled = true;
+    farmPriceCache.clear();
+    ws = null;
+    loadWorld()
+      .catch(() => {})
+      .then(() => {
+        renderFarming();
+        fillFarmPrices();
+        toast("Farming list refreshed", "ok");
+      })
+      .finally(() => {
+        btn.disabled = false;
+      });
     return;
   }
   const target = e.target.closest("[data-name]");
