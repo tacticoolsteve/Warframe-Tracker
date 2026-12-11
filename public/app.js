@@ -87,8 +87,11 @@ async function showMarketFor(name) {
   const hit =
     results.find((r) => r.name.toLowerCase() === key) ??
     results.find((r) => r.name.toLowerCase().replace(/ blueprint$/, "") === key);
-  if (hit) openDetail(hit.slug);
-  else toast(`${name} is not on warframe.market`, "err");
+  if (hit) return openDetail(hit.slug);
+  toast(`${name} is not on warframe.market`, "err");
+  $("#detail").innerHTML = `<div class="empty-state"><div class="orb"></div><p>${esc(
+    name
+  )} is not on warframe.market, so there are no prices for it.</p></div>`;
 }
 
 let searchTimer;
