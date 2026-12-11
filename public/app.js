@@ -580,13 +580,28 @@ function renderPlan() {
   fillPlanExpand();
 
   // Click a row to open its drops in place. The name opens the market card.
+  // Only this row changes: the rest of the list stays as it is.
   body.querySelectorAll("[data-plan-row]").forEach((row) =>
-    row.addEventListener("click", (e) => {
+    row.addEventListener("click", async (e) => {
       if (e.target.closest("[data-open]") || e.target.closest("button")) return;
       const id = row.dataset.planRow;
-      if (expandedPlan.has(id)) expandedPlan.delete(id);
-      else expandedPlan.add(id);
-      renderPlan();
+      const box = row.closest(".plan-item");
+      const open = box.querySelector("[data-expand]");
+      if (open) {
+        expandedPlan.delete(id);
+        open.remove();
+        return;
+      }
+      expandedPlan.add(id);
+      const panel = document.createElement("div");
+      panel.className = "plan-expand";
+      panel.dataset.expand = id;
+      panel.innerHTML = `<div class="callout">Loading drops…</div>`;
+      box.appendChild(panel);
+      const item = plan.find((p) => planKey(p.slug, p.name) === id);
+      if (!item) return;
+      const html = await planDrops(item, id);
+      if (panel.isConnected) panel.innerHTML = html;
     })
   );
 
@@ -662,6 +677,16 @@ async function planFallbackLine(name) {
   return spots.size ? `${spots.size} farm spots` : "";
 }
 
+// Drops for one plan row. Kept, so opening the same row again is instant.
+const planDropCache = new Map();
+async function planDrops(item, id) {
+  if (planDropCache.has(id)) return planDropCache.get(id);
+  // The row already shows the wiki line, so the panel lists only the drops.
+  const html = await whereBlock(item.name, true);
+  planDropCache.set(id, html);
+  return html;
+}
+
 // Expanded plan rows: missions and relics in place.
 async function fillPlanExpand() {
   const slots = $$("#plan-body [data-expand]");
@@ -669,8 +694,7 @@ async function fillPlanExpand() {
   for (const slot of slots) {
     const item = plan.find((p) => planKey(p.slug, p.name) === slot.dataset.expand);
     if (!item) continue;
-    // The row already shows the wiki line, so the panel lists only the drops.
-    slot.innerHTML = await whereBlock(item.name, true);
+    slot.innerHTML = await planDrops(item, slot.dataset.expand);
   }
 }
 
