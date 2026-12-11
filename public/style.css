@@ -349,8 +349,11 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
   gap: 10px;
   align-items: center;
   padding: 9px 12px;
-  border-bottom: 1px solid #ffffff08;
 }
+.plan-item { border-bottom: 1px solid #ffffff08; }
+.plan-item:last-child { border-bottom: 0; }
+.plan-row.head { border-bottom: 1px solid #ffffff08; }
+.plan-expand { padding: 2px 12px 12px; }
 .plan-row .num { text-align: right; }
 .plan-row.head span:nth-child(2) { text-align: right; }
 .price-btn {
@@ -373,7 +376,8 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 .plan-row.head { color: var(--muted); font-size: 11.5px; letter-spacing: 0.06em; background: #ffffff04; }
 
 .plan-row .item { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
-.plan-row .item:hover .nm { color: var(--gold); }
+.plan-row .item .nm { cursor: pointer; }
+.plan-row .item .nm:hover { color: var(--gold); }
 .plan-row .item img { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; background: var(--panel2); }
 .plan-row .item .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .plan-row .item .sub { color: var(--muted); font-size: 11.5px; }

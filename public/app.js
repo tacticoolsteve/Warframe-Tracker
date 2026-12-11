@@ -517,46 +517,69 @@ function addToPlan(item, qty = 1) {
   return true;
 }
 
+const expandedPlan = new Set();
+
 function renderPlan() {
   const body = $("#plan-body");
+  const costEl = $("#plan-cost");
   if (!plan.length) {
-    body.innerHTML = `<div class="plan-empty">Your farm plan is empty. Add items from the Market tab.</div>`;
+    body.innerHTML = `<div class="plan-empty">Your plan is empty. Add items from Market or Farming.</div>`;
     $("#plan-items").textContent = "0";
-    $("#plan-cost").textContent = "0";
+    costEl.textContent = "—";
+    costEl.classList.add("muted");
     return;
   }
   body.innerHTML = `
     <div class="plan-row head"><span>Item</span><span>Price</span><span></span></div>
     ${plan
       .map((p, i) => {
+        const id = planKey(p.slug, p.name);
         const price = p.price;
-        return `<div class="plan-row" data-i="${i}">
-          <div class="item" data-open="${i}" title="Open details and acquisition">
-            ${p.thumb ? `<img src="${asset(p.thumb)}" alt="" />` : `<span class="m-ico"></span>`}
-            <div style="min-width:0">
-              <div class="nm">${esc(p.name)}</div>
-              <div class="sub" data-acq="${i}"></div>
+        return `<div class="plan-item">
+          <div class="plan-row" data-plan-row="${esc(id)}">
+            <div class="item">
+              ${p.thumb ? `<img src="${asset(p.thumb)}" alt="" />` : `<span class="m-ico"></span>`}
+              <div style="min-width:0">
+                <div class="nm" data-open="${i}" title="Open the market card">${esc(p.name)}</div>
+                <div class="sub" data-acq="${i}"></div>
+              </div>
             </div>
+            ${
+              price == null
+                ? `<span class="num muted">—</span>`
+                : `<button class="num price-btn" data-copy-price="${i}" title="Copy a buy message">${price}p</button>`
+            }
+            <button class="mini" data-remove="${i}" title="Remove">×</button>
           </div>
           ${
-            price == null
-              ? `<span class="num muted">—</span>`
-              : `<button class="num price-btn" data-copy-price="${i}" title="Copy a buy message">${price}p</button>`
+            expandedPlan.has(id)
+              ? `<div class="plan-expand" data-expand="${esc(id)}"><div class="callout">Loading drops…</div></div>`
+              : ""
           }
-          <button class="mini" data-remove="${i}" title="Remove">×</button>
         </div>`;
       })
       .join("")}`;
 
   const priced = plan.filter((p) => p.price != null);
   const cost = priced.reduce((sum, p) => sum + p.price, 0);
-  const costEl = $("#plan-cost");
   // No priced item, or a total of zero: show the same dash as the rows.
   costEl.textContent = cost > 0 ? `${cost.toLocaleString("en-US")}p` : "—";
   costEl.classList.toggle("muted", cost <= 0);
   $("#plan-items").textContent = String(plan.length);
   updatePlanBadge();
   fillPlanAcq();
+  fillPlanExpand();
+
+  // Click a row to open its drops in place. The name opens the market card.
+  body.querySelectorAll("[data-plan-row]").forEach((row) =>
+    row.addEventListener("click", (e) => {
+      if (e.target.closest("[data-open]") || e.target.closest("button")) return;
+      const id = row.dataset.planRow;
+      if (expandedPlan.has(id)) expandedPlan.delete(id);
+      else expandedPlan.add(id);
+      renderPlan();
+    })
+  );
 
   body.querySelectorAll("[data-remove]").forEach((btn) =>
     btn.addEventListener("click", () => {
@@ -601,30 +624,44 @@ function renderPlan() {
   );
 }
 
-// One short line under each plan item: relics, farm spots, or nothing.
+// Under each plan item: what the wiki says about getting it.
 async function fillPlanAcq() {
   const cells = $$("#plan-body [data-acq]");
   if (!cells.length) return;
-  const ok = await ensureFarmData();
-  if (!ok) return;
   for (const el of cells) {
     const p = plan[Number(el.dataset.acq)];
     if (!p) continue;
-    const base = p.name.replace(/ Set$/i, "");
-    const relics = relicsFor(base);
-    if (relics.length) {
-      const names = relics.slice(0, 2).map((r) => r.r ?? r.name).join(", ");
-      el.textContent = `Relics: ${names}${relics.length > 2 ? ` +${relics.length - 2}` : ""}`;
-      continue;
-    }
-    const entry = farmEntryFor(p.name);
-    const drops = (entry?.comps ?? [])
-      .flatMap((c) => c.drops)
-      .filter((d) => d.ch >= 5 && !/cache|conclave/i.test(d.l));
-    const spots = new Set(drops.map((d) => d.l));
-    el.textContent = spots.size
-      ? `${spots.size} farm spots · best ${Math.max(...drops.map((d) => d.ch))}% drop`
-      : "";
+    try {
+      const data = await api(`/api/acquisition/${encodeURIComponent(p.name)}`);
+      const line = String(data?.text ?? "").split("\n")[0];
+      if (line) {
+        el.textContent = line;
+        continue;
+      }
+    } catch {}
+    el.textContent = await planFallbackLine(p.name);
+  }
+}
+
+// No wiki line: give the relic count or the number of farm spots instead.
+async function planFallbackLine(name) {
+  if (!(await ensureFarmData())) return "";
+  const relics = relicsFor(name.replace(/ Set$/i, ""));
+  if (relics.length) return `${relics.length} rel${relics.length > 1 ? "ics" : "ic"} drop it`;
+  const drops = partComps(farmEntryFor(name), name).flatMap((c) => c.drops).filter(goodDrop);
+  const spots = new Set(drops.map((d) => d.l));
+  return spots.size ? `${spots.size} farm spots` : "";
+}
+
+// Expanded plan rows: missions and relics in place.
+async function fillPlanExpand() {
+  const slots = $$("#plan-body [data-expand]");
+  if (!slots.length) return;
+  for (const slot of slots) {
+    const item = plan.find((p) => planKey(p.slug, p.name) === slot.dataset.expand);
+    if (!item) continue;
+    // The row already shows the wiki line, so the panel lists only the drops.
+    slot.innerHTML = await whereBlock(item.name, "How to get it.", true);
   }
 }
 
@@ -942,6 +979,18 @@ const PART_WORDS = new Set([
   "carapace", "cerebrum", "disc",
 ]);
 
+const goodDrop = (d) => d.ch >= 5 && !/cache|conclave/i.test(d.l);
+
+// A component list also holds crafting resources such as Narmer Isoplast.
+// Keep the parts that belong to the item itself.
+function partComps(entry, name) {
+  const base = String(name).toLowerCase().replace(/\s+set$/, "");
+  return (entry?.comps ?? []).filter((c) => {
+    const n = String(c.n ?? "").toLowerCase();
+    return n.startsWith(base) || n === "blueprint";
+  });
+}
+
 // Farm data is keyed by the full item name, so strip part words to find the base item.
 function farmEntryFor(name) {
   const byName = new Map([...farming.map.values()].map((x) => [x.n.toLowerCase(), x]));
@@ -956,7 +1005,7 @@ function farmEntryFor(name) {
 }
 
 // Where to get an item: relics and missions, plus any fissure that is open now.
-async function whereBlock(name, head) {
+async function whereBlock(name, head, skipWiki = false) {
   const ok = await ensureFarmData();
   if (!ok) {
     return `<div class="where-block"><div class="wk">Acquisition</div><div class="callout">Farm data did not load. Try again later.</div></div>`;
@@ -974,9 +1023,9 @@ async function whereBlock(name, head) {
   relicRows.sort((a, b) => b.ch - a.ch || a.relic.localeCompare(b.relic));
 
   const missionRows = [];
-  for (const comp of entry?.comps ?? []) {
+  for (const comp of partComps(entry, name)) {
     for (const drop of comp.drops) {
-      if (drop.ch < 5 || /cache|conclave/i.test(drop.l)) continue;
+      if (!goodDrop(drop)) continue;
       const spot = parseSpot(drop.l);
       if (!spot) continue;
       missionRows.push({ part: comp.n, node: spot.node, planet: spot.planet, mode: spot.mode, rot: spot.rot, ch: drop.ch });
@@ -1012,16 +1061,20 @@ async function whereBlock(name, head) {
   // The wiki line explains how the item is bought or earned, which drop tables
   // do not show. Ask for it even when the item has drops.
   let wikiText = "";
-  try {
-    const a = await api(`/api/acquisition/${encodeURIComponent(name)}`);
-    wikiText = a?.text ?? "";
-  } catch {}
+  if (!skipWiki) {
+    try {
+      const a = await api(`/api/acquisition/${encodeURIComponent(name)}`);
+      wikiText = a?.text ?? "";
+    } catch {}
+  }
 
   const hasDrops = Boolean(relicHtml || missionHtml);
   const wikiHtml = wikiText
-    .split("\n")
-    .map((p) => `<p class="hint">${esc(p)}</p>`)
-    .join("");
+    ? wikiText
+        .split("\n")
+        .map((p) => `<p class="hint">${esc(p)}</p>`)
+        .join("")
+    : "";
 
   return `<div class="where-block">
     <div class="wk">Acquisition</div>
@@ -1101,10 +1154,10 @@ function farmSpots(missing) {
   for (const it of missing) {
     const entry = farming.map.get(it.u);
     if (!entry) continue;
-    for (const comp of entry.comps)
+    for (const comp of partComps(entry, it.n))
       for (const drop of comp.drops) {
         // skip low-chance and non-mission drop entries (caches, conclave)
-        if (drop.ch < 5 || /cache|conclave/i.test(drop.l)) continue;
+        if (!goodDrop(drop)) continue;
         const parsed = parseSpot(drop.l);
         if (!parsed) continue;
         let spot = map.get(drop.l);
@@ -1153,7 +1206,7 @@ function renderFarming() {
   farmSuggestions = ready
     .map((it) => {
       const entry = farming.map.get(it.u);
-      const drops = entry ? entry.comps.flatMap((c) => c.drops) : [];
+      const drops = partComps(entry, it.n).flatMap((c) => c.drops).filter(goodDrop);
       const locs = new Set(drops.map((d) => d.l));
       const best = drops.reduce((m, d) => Math.max(m, d.ch), 0);
       let score = 0;
