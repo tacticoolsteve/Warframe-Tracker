@@ -505,6 +505,29 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
   background: #0b0b0d;
 }
 .modal-steps .shot { margin: 7px 0 2px; }
+.modal-steps img { cursor: zoom-in; }
+
+/* One picture, full screen. */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(3, 3, 5, 0.94);
+  cursor: zoom-out;
+}
+.lightbox[hidden] { display: none; }
+.lightbox img {
+  width: 96vw;
+  height: auto;
+  max-height: 92vh;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0b0b0d;
+}
 .modal .hint { margin: 0; color: var(--muted); font-size: 12px; }
 #view-mastery.drop-on { outline: 1px dashed var(--gold-dim); outline-offset: 6px; }
 

@@ -832,21 +832,47 @@ $("#m-load").addEventListener("click", () => {
 });
 
 // The ID help panel. Open from the Mastery tab, close with the ×, the backdrop or Esc.
+function syncScrollLock() {
+  const locked = !$("#id-modal").hidden || !$("#lightbox").hidden;
+  document.body.style.overflow = locked ? "hidden" : "";
+}
+
 function setIdModal(open) {
   const modal = $("#id-modal");
   if (!modal) return;
   modal.hidden = !open;
+  if (!open) setLightbox(null);
+  syncScrollLock();
 }
+
+// One picture, full screen, over everything.
+function setLightbox(src) {
+  const box = $("#lightbox");
+  if (!src) {
+    box.hidden = true;
+    $("#lightbox-img").removeAttribute("src");
+  } else {
+    $("#lightbox-img").src = src;
+    box.hidden = false;
+  }
+  syncScrollLock();
+}
+
 $("#id-help").addEventListener("click", (e) => {
   e.preventDefault();
   setIdModal(true);
 });
 $("#id-modal-close").addEventListener("click", () => setIdModal(false));
 $("#id-modal").addEventListener("click", (e) => {
+  const shot = e.target.closest(".modal-steps img");
+  if (shot) return setLightbox(shot.src);
   if (e.target === $("#id-modal")) setIdModal(false);
 });
+$("#lightbox").addEventListener("click", () => setLightbox(null));
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") setIdModal(false);
+  if (e.key !== "Escape") return;
+  if (!$("#lightbox").hidden) return setLightbox(null);
+  setIdModal(false);
 });
 
 // A game log holds other 24-character codes, so read only an ID behind a known key.
