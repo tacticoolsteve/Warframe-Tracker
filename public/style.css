@@ -42,6 +42,10 @@ body::before {
 }
 main, .topbar { position: relative; z-index: 1; }
 button, input { font: inherit; color: inherit; }
+/* Quantity fields: no spinner arrows. */
+input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 a { color: var(--gold); }
 
 .topbar {
