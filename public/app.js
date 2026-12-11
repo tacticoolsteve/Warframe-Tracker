@@ -533,7 +533,10 @@ function renderPlan() {
         return `<div class="plan-row" data-i="${i}">
           <div class="item" data-open="${i}" title="Open details and acquisition">
             ${p.thumb ? `<img src="${asset(p.thumb)}" alt="" />` : `<span class="m-ico"></span>`}
-            <div style="min-width:0"><div class="nm">${esc(p.name)}</div></div>
+            <div style="min-width:0">
+              <div class="nm">${esc(p.name)}</div>
+              <div class="sub" data-acq="${i}"></div>
+            </div>
           </div>
           ${
             price == null
@@ -545,10 +548,14 @@ function renderPlan() {
       })
       .join("")}`;
 
-  const cost = plan.reduce((sum, p) => sum + (p.price ?? 0), 0);
+  const priced = plan.filter((p) => p.price != null);
+  const cost = priced.reduce((sum, p) => sum + p.price, 0);
+  const costEl = $("#plan-cost");
+  costEl.textContent = priced.length ? `${cost.toLocaleString("en-US")}p` : "—";
+  costEl.classList.toggle("muted", !priced.length);
   $("#plan-items").textContent = String(plan.length);
-  $("#plan-cost").textContent = cost.toLocaleString("en-US");
   updatePlanBadge();
+  fillPlanAcq();
 
   body.querySelectorAll("[data-remove]").forEach((btn) =>
     btn.addEventListener("click", () => {
@@ -591,6 +598,33 @@ function renderPlan() {
       } else showMarketFor(p.name);
     })
   );
+}
+
+// One short line under each plan item: relics, farm spots, or nothing.
+async function fillPlanAcq() {
+  const cells = $$("#plan-body [data-acq]");
+  if (!cells.length) return;
+  const ok = await ensureFarmData();
+  if (!ok) return;
+  for (const el of cells) {
+    const p = plan[Number(el.dataset.acq)];
+    if (!p) continue;
+    const base = p.name.replace(/ Set$/i, "");
+    const relics = relicsFor(base);
+    if (relics.length) {
+      const names = relics.slice(0, 2).map((r) => r.r ?? r.name).join(", ");
+      el.textContent = `Relics: ${names}${relics.length > 2 ? ` +${relics.length - 2}` : ""}`;
+      continue;
+    }
+    const entry = farmEntryFor(p.name);
+    const drops = (entry?.comps ?? [])
+      .flatMap((c) => c.drops)
+      .filter((d) => d.ch >= 5 && !/cache|conclave/i.test(d.l));
+    const spots = new Set(drops.map((d) => d.l));
+    el.textContent = spots.size
+      ? `${spots.size} farm spots · best ${Math.max(...drops.map((d) => d.ch))}% drop`
+      : "";
+  }
 }
 
 // Prices on the plan are a snapshot. Refresh them when they are older than 10 minutes.
@@ -990,10 +1024,9 @@ async function whereBlock(name, head) {
 
   return `<div class="where-block">
     <div class="wk">Acquisition</div>
-    ${hasDrops ? `<p class="hint">${head}</p>` : ""}
+    ${wikiHtml || (hasDrops ? `<p class="hint">${head}</p>` : `<div class="callout">No drop data for this item. Some items come from quests, vendors or events.</div>`)}
     ${relicHtml ? `<div class="wk sub">Relics</div>${relicHtml}` : ""}
     ${missionHtml ? `<div class="wk sub">Missions</div>${missionHtml}` : ""}
-    ${wikiHtml || (hasDrops ? "" : `<div class="callout">No drop data for this item. Some items come from quests, vendors or events.</div>`)}
   </div>`;
 }
 
@@ -1262,13 +1295,19 @@ function fillFarmPrices() {
     api(`/api/prices?slugs=${chunk.join(",")}`)
       .then((data) => {
         for (const row of data.prices) {
-          if (row.error || row.sell == null) continue;
+          const text = row.error || row.sell == null ? "—" : `${row.sell}p`;
           document.querySelectorAll(`[data-fprice="${row.slug}"]`).forEach((el) => {
-            el.textContent = `${row.sell}p`;
+            el.textContent = text;
           });
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        for (const s of chunk) {
+          document.querySelectorAll(`[data-fprice="${s}"]`).forEach((el) => {
+            el.textContent = "—";
+          });
+        }
+      });
   }
 }
 
