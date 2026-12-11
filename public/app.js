@@ -822,6 +822,43 @@ $("#m-load").addEventListener("click", () => {
   loadProfile(id);
 });
 
+// A game log holds other 24-character codes, so read only an ID behind a known key.
+function idFromFile(text) {
+  const found =
+    String(text).match(/"(?:user_id|gid|accountId|playerId)"\s*:\s*"?([0-9a-f]{24})"?/i) ??
+    String(text).match(/\bplayerId=([0-9a-f]{24})\b/i);
+  return found ? found[1].toLowerCase() : null;
+}
+
+// Drop a file that holds the account ID, such as the page from warframe.com/api/user-data.
+const masteryView = $("#view-mastery");
+["dragenter", "dragover"].forEach((type) =>
+  masteryView.addEventListener(type, (e) => {
+    e.preventDefault();
+    masteryView.classList.add("drop-on");
+  })
+);
+masteryView.addEventListener("dragleave", (e) => {
+  if (masteryView.contains(e.relatedTarget)) return;
+  masteryView.classList.remove("drop-on");
+});
+masteryView.addEventListener("drop", async (e) => {
+  e.preventDefault();
+  masteryView.classList.remove("drop-on");
+  const file = e.dataTransfer?.files?.[0];
+  if (!file) return;
+  let text = "";
+  try {
+    text = await file.slice(0, 2_000_000).text();
+  } catch {
+    return toast("Could not read that file", "err");
+  }
+  const id = idFromFile(text);
+  if (!id) return toast("No account ID in that file. Drop the page from warframe.com/api/user-data.", "err");
+  $("#m-id").value = id;
+  loadProfile(id);
+});
+
 $("#m-link").addEventListener("click", async () => {
   const id = mastery.profile?.id ?? localStorage.getItem(ACCOUNT_KEY) ?? "";
   if (!id) return toast("Load a profile first", "err");
@@ -893,7 +930,7 @@ function renderMastery() {
     $("#m-mr").textContent = "—";
     $("#m-mastered").textContent = "—";
     $("#m-missing").textContent = "—";
-    list.innerHTML = `<div class="plan-empty">Enter your account ID and press Load profile.<br><span class="muted">Find it in the game log: <code>%localappdata%\\Warframe\\EE.log</code>, search "Logged in".</span></div>`;
+    list.innerHTML = `<div class="plan-empty">Enter your account ID and press Load profile.<br><span class="muted">Get it from <a href="https://www.warframe.com/api/user-data" target="_blank" rel="noreferrer">warframe.com/api/user-data</a>, or drop the file here.</span></div>`;
     return;
   }
 
