@@ -75,7 +75,7 @@ function renderChips() {
 
 // Jump to the market for one item name. Clear the tag chip, or a weapon such as
 // Dark Dagger stays hidden behind "Mods" and shows "No items found".
-async function showMarketFor(name) {
+async function showMarketFor(name, info = {}) {
   $('.tabs button[data-tab="market"]').click();
   market.tag = null;
   market.query = name;
@@ -89,9 +89,37 @@ async function showMarketFor(name) {
   const hit = results.find((r) => norm(r.name) === key);
   if (hit) return openDetail(hit.slug);
   toast(`${name} is not on warframe.market`, "err");
-  $("#detail").innerHTML = `<div class="empty-state"><div class="orb"></div><p>${esc(
-    name
-  )} is not on warframe.market, so there are no prices for it.</p></div>`;
+  return showNoMarketCard(name, info);
+}
+
+// Some items are not sold on warframe.market. Show a card anyway, with the
+// wiki link and where to farm it, so the panel is never empty.
+async function showNoMarketCard(name, info = {}) {
+  market.selected = null;
+  current = null;
+  currentData = null;
+  $$("#results .row").forEach((r) => r.classList.remove("selected"));
+  const wiki = `https://wiki.warframe.com/w/${encodeURIComponent(name.replace(/ /g, "_"))}`;
+  const sub = [info.c, info.mr ? `MR ${info.mr}` : ""].filter(Boolean).join(" · ");
+  $("#detail").innerHTML = `
+    <div class="d-head">
+      ${info.img ? `<img src="https://cdn.warframestat.us/img/${esc(info.img)}" alt="" onerror="this.style.visibility='hidden'" />` : `<span class="m-ico"></span>`}
+      <div>
+        <h2>${esc(name)}</h2>
+        ${sub ? `<div class="tags muted">${esc(sub)}</div>` : ""}
+        <p class="d-desc">No live prices: this item is not sold on warframe.market.</p>
+      </div>
+    </div>
+    <div class="d-stats"><a class="pill" href="${wiki}" target="_blank" rel="noreferrer">wiki</a></div>
+    <div class="d-where" id="d-where"></div>`;
+  if (!ws) {
+    try {
+      ws = await api("/api/worldstate");
+    } catch {}
+  }
+  const box = $("#d-where");
+  if (!box) return;
+  box.innerHTML = await whereBlock(name, "This item cannot be traded. Farm it here.");
 }
 
 let searchTimer;
@@ -762,7 +790,9 @@ function renderMastery() {
       const st = masteryStatus(it);
       const cls = st.done ? "done" : st.xp > 0 ? "partial" : "none";
       const label = st.done ? "Mastered" : st.xp > 0 ? `rank ${st.rank} · ${st.pct}%` : "not started";
-      return `<div class="m-row" data-name="${esc(it.n)}">
+      return `<div class="m-row" data-name="${esc(it.n)}" data-cat="${esc(it.c)}" data-mr="${esc(
+        it.mr ?? ""
+      )}" data-img="${esc(it.img ?? "")}">
         ${it.img ? `<img src="https://cdn.warframestat.us/img/${esc(it.img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />` : `<span class="m-ico"></span>`}
         <div class="item">
           <div class="nm">${esc(it.n)}</div>
@@ -778,7 +808,7 @@ function renderMastery() {
 $("#m-list").addEventListener("click", (e) => {
   const row = e.target.closest(".m-row");
   if (!row) return;
-  showMarketFor(row.dataset.name);
+  showMarketFor(row.dataset.name, { c: row.dataset.cat, mr: row.dataset.mr, img: row.dataset.img });
 });
 
 /* ------------------------------ optimized farming ------------------------------ */
@@ -827,25 +857,15 @@ function farmEntryFor(name) {
 }
 
 // Where to get an item: relics and missions, plus any fissure that is open now.
-async function fillWhere(d) {
-  const box = $("#d-where");
-  if (!box) return;
-  box.innerHTML = `<div class="where-block"><div class="wk">Where to get it</div><div class="callout">Looking up drop spots…</div></div>`;
-  if (!ws) {
-    try {
-      ws = await api("/api/worldstate");
-    } catch {}
-  }
+async function whereBlock(name, head) {
   const ok = await ensureFarmData();
-  if (currentData?.slug !== d.slug) return;
   if (!ok) {
-    box.innerHTML = `<div class="where-block"><div class="wk">Where to get it</div><div class="callout">Farm data did not load. Try again later.</div></div>`;
-    return;
+    return `<div class="where-block"><div class="wk">Where to get it</div><div class="callout">Farm data did not load. Try again later.</div></div>`;
   }
 
-  const key = d.name.toLowerCase().replace(/_/g, " ");
+  const key = name.toLowerCase().replace(/_/g, " ");
   const base = key.endsWith(" set") ? key.slice(0, -4) : key;
-  const entry = farmEntryFor(d.name);
+  const entry = farmEntryFor(name);
 
   const relicRows = [];
   for (const [part, list] of farming.relics) {
@@ -890,18 +910,31 @@ async function fillWhere(d) {
     )
     .join("");
 
-  const head =
-    !d.item || d.item.tradable === false
-      ? "This item cannot be traded. Farm it here."
-      : "You can buy it from players, or farm it here.";
-
-  box.innerHTML = `<div class="where-block">
+  return `<div class="where-block">
     <div class="wk">Where to get it</div>
     <p class="hint">${head}</p>
     ${relicHtml ? `<div class="wk sub">Relics</div>${relicHtml}` : ""}
     ${missionHtml ? `<div class="wk sub">Missions</div>${missionHtml}` : ""}
     ${!relicHtml && !missionHtml ? `<div class="callout">No drop data for this item. Some items come from quests, vendors or events.</div>` : ""}
   </div>`;
+}
+
+async function fillWhere(d) {
+  const box = $("#d-where");
+  if (!box) return;
+  box.innerHTML = `<div class="where-block"><div class="wk">Where to get it</div><div class="callout">Looking up drop spots…</div></div>`;
+  if (!ws) {
+    try {
+      ws = await api("/api/worldstate");
+    } catch {}
+  }
+  const head =
+    !d.item || d.item.tradable === false
+      ? "This item cannot be traded. Farm it here."
+      : "You can buy it from players, or farm it here.";
+  const html = await whereBlock(d.name, head);
+  if (currentData?.slug !== d.slug) return;
+  box.innerHTML = html;
 }
 
 function relicsFor(name) {
