@@ -35,6 +35,7 @@ $$(".tabs button").forEach((btn) =>
   btn.addEventListener("click", () => {
     $$(".tabs button").forEach((b) => b.classList.toggle("active", b === btn));
     $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${btn.dataset.tab}`));
+    localStorage.setItem("tenno.tab", btn.dataset.tab);
     if (btn.dataset.tab === "plan") {
       renderPlan();
       maybeRefreshPlan();
@@ -514,12 +515,13 @@ function renderPlan() {
         return `<div class="plan-row" data-i="${i}">
           <div class="item" data-open="${i}" title="Open details and acquisition">
             ${p.thumb ? `<img src="${asset(p.thumb)}" alt="" />` : `<span class="m-ico"></span>`}
-            <div style="min-width:0">
-              <div class="nm">${esc(p.name)}</div>
-              <div class="sub">${price == null ? "farm only" : "buy with plat or farm"}</div>
-            </div>
+            <div style="min-width:0"><div class="nm">${esc(p.name)}</div></div>
           </div>
-          <span class="num">${price == null ? `<span class="muted">—</span>` : `<span class="sell">${price}p</span>`}</span>
+          ${
+            price == null
+              ? `<span class="num muted">—</span>`
+              : `<button class="num price-btn" data-copy-price="${i}" title="Copy a buy message">${price}p</button>`
+          }
           <button class="mini" data-remove="${i}" title="Remove">×</button>
         </div>`;
       })
@@ -535,6 +537,29 @@ function renderPlan() {
       plan.splice(Number(btn.dataset.remove), 1);
       savePlan();
       renderPlan();
+    })
+  );
+  // Click a price to copy a buy message for the cheapest seller online.
+  body.querySelectorAll("[data-copy-price]").forEach((btn) =>
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const p = plan[Number(btn.dataset.copyPrice)];
+      if (!p?.slug) return;
+      btn.disabled = true;
+      try {
+        const data = await api(`/api/orders/${p.slug}`);
+        const sells = data.sell ?? [];
+        const best = sells.find((o) => o.user.status === "ingame") ?? sells[0];
+        if (!best) return toast("No seller online right now", "err");
+        copyText(
+          `/w ${best.user.name} Hi! I want to buy: ${p.name} for ${best.platinum}p (warframe.market)`,
+          `Copied message to ${best.user.name}`
+        );
+      } catch {
+        toast("No seller online right now", "err");
+      } finally {
+        btn.disabled = false;
+      }
     })
   );
   body.querySelectorAll("[data-open]").forEach((el) =>
@@ -566,15 +591,16 @@ async function refreshPlanPrices(onlySlugs) {
     const chunk = slugs.slice(i, i + 8);
     try {
       const data = await api(`/api/prices?slugs=${chunk.join(",")}`);
-      for (const row of data.prices) market.prices.set(row.slug, row);
+      for (const row of data.prices) if (!row.error) market.prices.set(row.slug, row);
     } catch (e) {
       toast(e.message, "err");
     }
   }
   if (btn) btn.disabled = false;
+  // Keep the last good price when the market fails or has no seller.
   for (const p of plan) {
     const live = market.prices.get(p.slug);
-    if (live) p.price = live.sell;
+    if (live && live.sell != null) p.price = live.sell;
   }
   savePlan();
   localStorage.setItem("tenno.planUpdatedAt", String(Date.now()));
@@ -1087,6 +1113,7 @@ function renderFarming() {
     .sort((a, b) => b.score - a.score)
     .slice(0, 24);
 
+  const inPlan = (it) => plan.some((p) => (p.slug ?? `name:${p.name}`) === (it.s ?? `name:${it.n}`));
   const spots = farmSpots(notStarted).slice(0, 12);
   const relics = bestRelics(notStarted);
   const fissurePlan = relics
@@ -1159,8 +1186,12 @@ function renderFarming() {
                 <div class="nm">${esc(s.it.n)} <span class="pill">MR ${s.it.mr}</span></div>
                 <div class="sub">${esc(s.it.c)} · ${esc(spotsText)}</div>
               </div>
-              ${s.it.s ? `<span class="pill gold" data-fprice="${s.it.s}">…</span>` : `<span class="pill">farm only</span>`}
-              <button class="mini" data-add-plan="${s.it.s ?? ""}" data-add-name="${esc(s.it.n)}" data-add-thumb="${esc(s.it.t ?? "")}" title="Add to plan">+</button>
+              ${s.it.s ? `<span class="fprice" data-fprice="${s.it.s}">…</span>` : `<span class="fprice muted">—</span>`}
+              ${
+                inPlan(s.it)
+                  ? `<span class="added" title="In your plan">✓</span>`
+                  : `<button class="mini" data-add-plan="${s.it.s ?? ""}" data-add-name="${esc(s.it.n)}" data-add-thumb="${esc(s.it.t ?? "")}" title="Add to plan">+</button>`
+              }
             </div>`;
           }).join("") || '<div class="callout">Nothing left to build at your rank.</div>'}
         </div>
@@ -1232,6 +1263,7 @@ $("#f-body").addEventListener("click", (e) => {
       name: add.dataset.addName,
       thumb: add.dataset.addThumb || null,
     });
+    add.outerHTML = `<span class="added" title="In your plan">✓</span>`;
     return;
   }
   if (e.target.closest("#f-plan-all")) {
@@ -1455,4 +1487,11 @@ const sharedId = idFromText(new URLSearchParams(location.search).get("id") ?? ""
 if (sharedId) {
   localStorage.setItem(ACCOUNT_KEY, sharedId);
   setTimeout(() => $('.tabs button[data-tab="mastery"]').click(), 400);
+} else {
+  // Open the tab you used last, not always the market.
+  const savedTab = localStorage.getItem("tenno.tab");
+  if (savedTab && savedTab !== "market") {
+    const btn = document.querySelector(`.tabs button[data-tab="${savedTab}"]`);
+    if (btn) setTimeout(() => btn.click(), 300);
+  }
 }
