@@ -388,7 +388,7 @@ function orderList(orders, name) {
       )}">
         <span class="plat">${o.platinum}p</span>
         <span class="who">${esc(o.user.name)}</span>
-        <span class="qty">×${o.quantity}${o.rank != null ? ` · r${o.rank}` : ""}</span>
+        <span class="qty">×${o.quantity}${o.rank != null ? ` · R${o.rank}` : ""}</span>
       </div>`
     )
     .join("")}`;
