@@ -31,19 +31,24 @@ function toast(text, kind = "") {
 
 /* ------------------------------ tabs ------------------------------ */
 
+// One place to switch tabs, so the saved tab can open before the first paint.
+function showTab(tab) {
+  const btn = document.querySelector(`.tabs button[data-tab="${tab}"]`);
+  if (!btn) return;
+  $$(".tabs button").forEach((b) => b.classList.toggle("active", b === btn));
+  $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
+  localStorage.setItem("tenno.tab", tab);
+  if (tab === "plan") {
+    renderPlan();
+    maybeRefreshPlan();
+  }
+  if (tab === "mastery") openMastery();
+  if (tab === "farming") openFarming();
+  if (tab === "world" && !ws) loadWorld().catch((e) => toast(e.message, "err"));
+}
+
 $$(".tabs button").forEach((btn) =>
-  btn.addEventListener("click", () => {
-    $$(".tabs button").forEach((b) => b.classList.toggle("active", b === btn));
-    $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${btn.dataset.tab}`));
-    localStorage.setItem("tenno.tab", btn.dataset.tab);
-    if (btn.dataset.tab === "plan") {
-      renderPlan();
-      maybeRefreshPlan();
-    }
-    if (btn.dataset.tab === "mastery") openMastery();
-    if (btn.dataset.tab === "farming") openFarming();
-    if (btn.dataset.tab === "world" && !ws) loadWorld().catch((e) => toast(e.message, "err"));
-  })
+  btn.addEventListener("click", () => showTab(btn.dataset.tab))
 );
 
 /* ------------------------------ market ------------------------------ */
@@ -1640,19 +1645,13 @@ setInterval(tickTimers, 1000);
 renderChips();
 updatePlanBadge();
 renderPlan();
+
+// Open the right tab at once, before the first paint, so a saved tab or a
+// shared link never shows the market first. A shared link like /?id=<id>
+// opens that profile on the Mastery tab.
+const sharedId = idFromText(new URLSearchParams(location.search).get("id") ?? "");
+if (sharedId) localStorage.setItem(ACCOUNT_KEY, sharedId);
+showTab(sharedId ? "mastery" : localStorage.getItem("tenno.tab") || "market");
+
 search();
 refreshPlanPrices();
-
-// A shared link like /?id=<account id> opens that profile.
-const sharedId = idFromText(new URLSearchParams(location.search).get("id") ?? "");
-if (sharedId) {
-  localStorage.setItem(ACCOUNT_KEY, sharedId);
-  setTimeout(() => $('.tabs button[data-tab="mastery"]').click(), 400);
-} else {
-  // Open the tab you used last, not always the market.
-  const savedTab = localStorage.getItem("tenno.tab");
-  if (savedTab && savedTab !== "market") {
-    const btn = document.querySelector(`.tabs button[data-tab="${savedTab}"]`);
-    if (btn) setTimeout(() => btn.click(), 300);
-  }
-}
