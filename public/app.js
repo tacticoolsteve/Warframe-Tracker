@@ -1370,8 +1370,12 @@ function farmSpots(missing) {
 
 let farmSuggestions = [];
 
+// Which of the three lower lists is open. Kept for the next visit.
+let farmRef = localStorage.getItem("tenno.farmRef") || "fissures";
+
 function renderFarming() {
   const body = $("#f-body");
+  const ref = farmRef;
   if (!mastery.profile) {
     body.innerHTML = `<div class="plan-empty">Load a profile in the Mastery tab to get farming suggestions.</div>`;
     return;
@@ -1435,25 +1439,6 @@ function renderFarming() {
     <p class="hint">Ready to level: unmastered items at or below your rank. Rank 30 items count as done.</p>
 
     <div class="farm-grid">
-      <div class="card wide">
-        <h3>Fissures open now for your relics</h3>
-        <p class="hint">Open these relics in the fissures shown. Each one can drop parts you still miss.</p>
-        <div class="list">
-          ${fissurePlan.length
-            ? fissurePlan.map((x) => `<div class="spot">
-                <div class="li">
-                  <span><b>${esc(x.relic.name)}</b> relic</span>
-                  <span class="v">${x.relic.items.size} missing · best ${x.relic.best}%</span>
-                </div>
-                <div class="spot-items">
-                  ${x.open.slice(0, 4).map((f) => `<span class="chip tiny">${esc(f.node)} · ${dur(Date.parse(f.expiry) - Date.now())}</span>`).join("")}
-                  ${x.open.length > 4 ? `<span class="muted">+${x.open.length - 4} more</span>` : ""}
-                </div>
-              </div>`).join("")
-            : '<div class="callout">No fissure is open for these relics right now. New ones start all day.</div>'}
-        </div>
-      </div>
-
       <div class="card">
         <h3>Closest to mastery</h3>
         <div class="list">
@@ -1501,7 +1486,34 @@ function renderFarming() {
       </div>
 
       <div class="card wide">
-        <h3>Relics that fill the most missing parts</h3>
+        <div class="ref-head">
+          <h3>More for your relics and drops</h3>
+          <div class="chips">
+            <button class="chip ${ref === "fissures" ? "active" : ""}" data-farm-ref="fissures">Fissures</button>
+            <button class="chip ${ref === "relics" ? "active" : ""}" data-farm-ref="relics">Relics</button>
+            <button class="chip ${ref === "spots" ? "active" : ""}" data-farm-ref="spots">Farm spots</button>
+          </div>
+        </div>
+
+        <div class="ref-panel" data-ref-panel="fissures" ${ref === "fissures" ? "" : "hidden"}>
+          <p class="hint">Open these relics in the fissures shown. Each one can drop parts you still miss.</p>
+          <div class="list">
+            ${fissurePlan.length
+              ? fissurePlan.map((x) => `<div class="spot">
+                  <div class="li">
+                    <span><b>${esc(x.relic.name)}</b> relic</span>
+                    <span class="v">${x.relic.items.size} missing · best ${x.relic.best}%</span>
+                  </div>
+                  <div class="spot-items">
+                    ${x.open.slice(0, 4).map((f) => `<span class="chip tiny">${esc(f.node)} · ${dur(Date.parse(f.expiry) - Date.now())}</span>`).join("")}
+                    ${x.open.length > 4 ? `<span class="muted">+${x.open.length - 4} more</span>` : ""}
+                  </div>
+                </div>`).join("")
+              : '<div class="callout">No fissure is open for these relics right now. New ones start all day.</div>'}
+          </div>
+        </div>
+
+        <div class="ref-panel" data-ref-panel="relics" ${ref === "relics" ? "" : "hidden"}>
         <p class="hint">Run these relics in void fissures. They drop parts for several items you still miss.</p>
         <div class="list">
           ${relics.length
@@ -1517,10 +1529,9 @@ function renderFarming() {
               </div>`).join("")
             : '<div class="callout">No relic data for your missing items.</div>'}
         </div>
-      </div>
+        </div>
 
-      <div class="card wide">
-        <h3>Best mission farm spots for what you miss</h3>
+        <div class="ref-panel" data-ref-panel="spots" ${ref === "spots" ? "" : "hidden"}>
         <p class="hint">Ranked by how many missing items drop there. One run can feed several items.</p>
         <div class="list">
           ${spots.length
@@ -1535,6 +1546,7 @@ function renderFarming() {
                 </div>
               </div>`).join("")
             : '<div class="callout">No spot data for your missing items.</div>'}
+        </div>
         </div>
       </div>
     </div>
@@ -1592,6 +1604,18 @@ $("#f-body").addEventListener("click", (e) => {
   if (e.target.closest("#f-plan-all")) {
     farmSuggestions.slice(0, 5).forEach((s) => addToPlan({ slug: s.it.s ?? null, name: s.it.n, thumb: s.it.t }));
     toast("Top 5 added to your plan", "ok");
+    return;
+  }
+  const refChip = e.target.closest("[data-farm-ref]");
+  if (refChip) {
+    farmRef = refChip.dataset.farmRef;
+    localStorage.setItem("tenno.farmRef", farmRef);
+    $$("#f-body [data-farm-ref]").forEach((b) =>
+      b.classList.toggle("active", b.dataset.farmRef === farmRef)
+    );
+    $$("#f-body [data-ref-panel]").forEach((p) => {
+      p.hidden = p.dataset.refPanel !== farmRef;
+    });
     return;
   }
   if (e.target.closest("#f-refresh")) {
