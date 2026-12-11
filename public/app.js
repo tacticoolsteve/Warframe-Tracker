@@ -815,7 +815,7 @@ $("#m-refresh").addEventListener("click", () => {
 $("#m-load").addEventListener("click", () => {
   const id = idFromText($("#m-id").value);
   if (!id) {
-    toast("Paste your account ID (24 letters and numbers)", "err");
+    toast("Paste your account ID: 24 letters and numbers", "err");
     return;
   }
   mastery.profile = null;
@@ -893,7 +893,7 @@ function renderMastery() {
     $("#m-mr").textContent = "—";
     $("#m-mastered").textContent = "—";
     $("#m-missing").textContent = "—";
-    list.innerHTML = `<div class="plan-empty">Enter your account ID and press Load profile.<br><span class="muted">In game, open Profile — the ID is at the top.</span></div>`;
+    list.innerHTML = `<div class="plan-empty">Enter your account ID and press Load profile.<br><span class="muted">Find it in the game log: <code>%localappdata%\\Warframe\\EE.log</code>, search "Logged in".</span></div>`;
     return;
   }
 
