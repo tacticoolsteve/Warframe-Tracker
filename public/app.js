@@ -121,7 +121,7 @@ async function showNoMarketCard(name, info = {}) {
   }
   const box = $("#d-where");
   if (!box) return;
-  box.innerHTML = await whereBlock(name, "Farm it here. Players cannot trade this item.");
+  box.innerHTML = await whereBlock(name);
 }
 
 let searchTimer;
@@ -661,7 +661,7 @@ async function fillPlanExpand() {
     const item = plan.find((p) => planKey(p.slug, p.name) === slot.dataset.expand);
     if (!item) continue;
     // The row already shows the wiki line, so the panel lists only the drops.
-    slot.innerHTML = await whereBlock(item.name, "How to get it.", true);
+    slot.innerHTML = await whereBlock(item.name, true);
   }
 }
 
@@ -1005,7 +1005,7 @@ function farmEntryFor(name) {
 }
 
 // Where to get an item: relics and missions, plus any fissure that is open now.
-async function whereBlock(name, head, skipWiki = false) {
+async function whereBlock(name, skipWiki = false) {
   const ok = await ensureFarmData();
   if (!ok) {
     return `<div class="where-block"><div class="wk">Acquisition</div><div class="callout">Farm data did not load. Try again later.</div></div>`;
@@ -1039,7 +1039,7 @@ async function whereBlock(name, head, skipWiki = false) {
       const tier = r.relic.split(" ")[0];
       const open = openFissures(tier);
       const when = open.length
-        ? `<span class="fiss-open">open: ${open.slice(0, 2).map((f) => esc(f.node)).join(", ")}${open.length > 2 ? ` +${open.length - 2}` : ""}</span>`
+        ? `<span class="fiss-open">${open.slice(0, 2).map((f) => esc(f.node)).join(", ")}</span>`
         : `<span class="muted">no ${esc(tier)} fissure now</span>`;
       return `<div class="where-row">
         <div class="wl"><b>${esc(r.relic)}</b> <span class="muted">${esc(titleCase(r.part))} · ${esc(r.rar || "—")} ${r.ch}%</span></div>
@@ -1076,11 +1076,17 @@ async function whereBlock(name, head, skipWiki = false) {
         .join("")
     : "";
 
+  // No wiki line and no drops: say so. Otherwise list only the drops.
+  const headHtml = wikiHtml
+    ? `<div class="wk">Acquisition</div>${wikiHtml}`
+    : hasDrops
+      ? ""
+      : `<div class="wk">Acquisition</div><div class="callout">No drop data for this item. Some items come from quests, vendors or events.</div>`;
+
   return `<div class="where-block">
-    <div class="wk">Acquisition</div>
-    ${wikiHtml || (hasDrops ? `<p class="hint">${head}</p>` : `<div class="callout">No drop data for this item. Some items come from quests, vendors or events.</div>`)}
-    ${relicHtml ? `<div class="wk sub">Relics</div>${relicHtml}` : ""}
-    ${missionHtml ? `<div class="wk sub">Missions</div>${missionHtml}` : ""}
+    ${headHtml}
+    ${relicHtml ? `<div class="wk${wikiHtml ? " sub" : ""}">Relics</div>${relicHtml}` : ""}
+    ${missionHtml ? `<div class="wk${wikiHtml ? " sub" : ""}">Missions</div>${missionHtml}` : ""}
   </div>`;
 }
 
@@ -1093,11 +1099,7 @@ async function fillWhere(d) {
       ws = await api("/api/worldstate");
     } catch {}
   }
-  const head =
-    !d.item || d.item.tradable === false
-      ? "Farm it here. Players cannot trade this item."
-      : "Buy it with platinum from players, or farm it here.";
-  const html = await whereBlock(d.name, head);
+  const html = await whereBlock(d.name);
   if (currentData?.slug !== d.slug) return;
   box.innerHTML = html;
 }

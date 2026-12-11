@@ -301,7 +301,7 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 .where-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; }
 .where-row .wl { min-width: 0; }
 .where-row .v { color: var(--muted); white-space: nowrap; }
-.fiss-open { color: var(--gold); white-space: nowrap; }
+.fiss-open { color: var(--muted); white-space: nowrap; }
 .order {
   display: flex;
   align-items: center;
@@ -376,7 +376,8 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 .plan-row.head { color: var(--muted); font-size: 11.5px; letter-spacing: 0.06em; background: #ffffff04; }
 
 .plan-row .item { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
-.plan-row .item .nm { cursor: pointer; }
+.plan-row[data-plan-row] { cursor: pointer; }
+.plan-row .item .nm { cursor: pointer; display: inline-block; }
 .plan-row .item .nm:hover { color: var(--gold); }
 .plan-row .item img { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; background: var(--panel2); }
 .plan-row .item .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -413,7 +414,7 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
   cursor: pointer;
 }
 .f-row:last-child { border-bottom: 0; }
-.f-row:hover .nm { color: var(--gold); }
+.f-row .nm:hover { color: var(--gold); }
 .f-row .item { min-width: 0; }
 .f-row .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .f-row .sub { color: var(--muted); font-size: 11.5px; }
