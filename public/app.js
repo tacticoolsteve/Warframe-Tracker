@@ -910,12 +910,27 @@ async function whereBlock(name, head) {
     )
     .join("");
 
+  // No drops in the game files: ask the wiki how the item is bought or earned.
+  let wikiText = "";
+  if (!relicHtml && !missionHtml) {
+    try {
+      const a = await api(`/api/acquisition/${encodeURIComponent(name)}`);
+      wikiText = a?.text ?? "";
+    } catch {}
+  }
+
   return `<div class="where-block">
     <div class="wk">Where to get it</div>
     <p class="hint">${head}</p>
     ${relicHtml ? `<div class="wk sub">Relics</div>${relicHtml}` : ""}
     ${missionHtml ? `<div class="wk sub">Missions</div>${missionHtml}` : ""}
-    ${!relicHtml && !missionHtml ? `<div class="callout">No drop data for this item. Some items come from quests, vendors or events.</div>` : ""}
+    ${
+      !relicHtml && !missionHtml
+        ? wikiText
+          ? `<p class="hint"><b>Wiki:</b> ${esc(wikiText)}</p>`
+          : `<div class="callout">No drop data for this item. Some items come from quests, vendors or events.</div>`
+        : ""
+    }
   </div>`;
 }
 

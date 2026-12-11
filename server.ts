@@ -33,6 +33,51 @@ async function fetchJSON(url: string, retries = 1): Promise<any> {
   return res.json();
 }
 
+// ---------- wiki acquisition line ----------
+
+// Items that are not drops (market blueprints, Nightwave offers) have no data in
+// the game files. The wiki page has a short "Acquisition" section for them.
+const WIKI = "https://wiki.warframe.com/api.php";
+
+function cleanWiki(raw: string) {
+  // Keep the plain sentences. Drop tables, sub-headings, bullet lists and templates.
+  const flat = raw
+    .split("\n")
+    .filter((l) => !/^\s*(\{\||\|-|\||\}|\*|#|;|={2,})/.test(l))
+    .join("\n")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<ref[^>]*>[\s\S]*?<\/ref>/g, "")
+    .replace(/<ref[^>]*\/>/g, "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/\{\{\s*Nc\s*\|\s*(\d+)\s*\}\}/gi, "$1 Nightwave Creds")
+    .replace(/\{\{[^{}]*\}\}/g, "")
+    .replace(/\[https?:\/\/\S+\s+([^\]]+)\]/g, "$1")
+    .replace(/\[https?:\/\/\S+\]/g, "")
+    .replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, "$1")
+    .replace(/\[\[([^\]]+)\]\]/g, "$1")
+    .replace(/'{2,}/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!flat) return "";
+  const text = flat.length > 260 ? flat.slice(0, 260).replace(/[ ,;:]\S*$/, "") + "…" : flat;
+  return /\.$/.test(text) ? text : `${text}.`;
+}
+
+async function acquisition(name: string) {
+  return cachedJSON(`acq:${name.toLowerCase()}`, 24 * 3600_000, async () => {
+    // The wiki blocks browser-like agents with a bot check, so send our own name.
+    const url = `${WIKI}?action=parse&format=json&redirects=1&prop=wikitext&page=${encodeURIComponent(name)}`;
+    const res = await fetch(url, {
+      headers: { "User-Agent": "WarframeTracker/1.0 (personal farm helper)", Accept: "application/json" },
+    });
+    if (!res.ok) throw new Error(`wiki ${res.status}`);
+    const raw = await res.json();
+    const text: string = raw?.parse?.wikitext?.["*"] ?? "";
+    const m = text.match(/==\s*Acquisition\s*==([\s\S]*?)(\n==[^=]|$)/i);
+    return { text: m ? cleanWiki(m[1]) : "" };
+  });
+}
+
 async function cachedJSON(key: string, ttlMs: number, load: () => Promise<unknown>) {
   const hit = mem.get(key);
   if (hit && Date.now() - hit.t < ttlMs) return hit.body;
@@ -394,6 +439,16 @@ async function api(path: string, url: URL) {
   }
 
   if (path === "/api/relic-map") return json({ parts: await ensureRelicMap() });
+
+  const acq = path.match(/^\/api\/acquisition\/(.+)$/);
+  if (acq) {
+    const name = decodeURIComponent(acq[1]).slice(0, 80);
+    try {
+      return json(await acquisition(name));
+    } catch {
+      return json({ text: "" });
+    }
+  }
 
   if (path === "/api/farm-data") {
     const farm = await ensureFarmIndex();
