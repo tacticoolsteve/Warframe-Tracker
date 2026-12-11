@@ -83,10 +83,10 @@ async function showMarketFor(name) {
   renderChips();
   const results = await search();
   window.scrollTo({ top: 0, behavior: "smooth" });
-  const key = name.toLowerCase();
-  const hit =
-    results.find((r) => r.name.toLowerCase() === key) ??
-    results.find((r) => r.name.toLowerCase().replace(/ blueprint$/, "") === key);
+  // Mastery says "Nova Prime", the market says "Nova Prime Set". Match both.
+  const norm = (s) => s.toLowerCase().replace(/\s+(blueprint|set)$/, "");
+  const key = norm(name);
+  const hit = results.find((r) => norm(r.name) === key);
   if (hit) return openDetail(hit.slug);
   toast(`${name} is not on warframe.market`, "err");
   $("#detail").innerHTML = `<div class="empty-state"><div class="orb"></div><p>${esc(
