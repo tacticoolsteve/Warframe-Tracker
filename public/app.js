@@ -167,7 +167,11 @@ function renderResults() {
           <div class="tags">${esc(it.tags.filter((t) => t !== "component").slice(0, 3).join(" · "))}</div>
         </div>
         <div class="price" data-price="${it.slug}">${priceHtmlFor(it.slug)}</div>
-        <button class="mini" data-add="${it.slug}" title="Add to farm plan">+</button>
+        ${
+          inPlan({ slug: it.slug, name: it.name })
+            ? `<span class="added" title="In your plan">✓</span>`
+            : `<button class="mini" data-add="${it.slug}" title="Add to farm plan">+</button>`
+        }
       </div>`
     )
     .join("");
@@ -179,7 +183,9 @@ $("#results").addEventListener("click", (e) => {
     e.stopPropagation();
     const slug = addBtn.dataset.add;
     const item = market.results.find((i) => i.slug === slug);
-    if (item) addToPlan(item, 1);
+    if (item && addToPlan(item, 1)) {
+      addBtn.outerHTML = `<span class="added" title="In your plan">✓</span>`;
+    }
     return;
   }
   const row = e.target.closest(".row");
@@ -294,7 +300,11 @@ function renderDetail() {
     <div class="d-stats">${chips.join("")}</div>
     <div class="d-actions">
       <input type="number" id="d-qty" value="1" min="1" max="99" />
-      <button class="btn" id="d-add">Add to farm plan</button>
+      ${
+        inPlan({ slug: d.slug, name })
+          ? `<button class="btn" id="d-add" disabled>In your plan ✓</button>`
+          : `<button class="btn" id="d-add">Add to farm plan</button>`
+      }
       ${maxRank != null
         ? `<label class="pill">rank <select id="d-rank">
              <option value="all" ${detailRank == null ? "selected" : ""}>all</option>
@@ -319,9 +329,11 @@ function renderDetail() {
   `;
   fillWhere(d);
 
-  $("#d-add").addEventListener("click", () => {
+  $("#d-add").addEventListener("click", (e) => {
     const qty = Math.max(1, Number($("#d-qty").value) || 1);
-    addToPlan({ slug: d.slug, name, thumb: d.thumb }, qty);
+    if (!addToPlan({ slug: d.slug, name, thumb: d.thumb }, qty)) return;
+    e.currentTarget.textContent = "In your plan ✓";
+    e.currentTarget.disabled = true;
   });
   $("#d-market").addEventListener("click", () =>
     window.open(`https://warframe.market/items/${d.slug}`, "_blank", "noreferrer")
@@ -484,19 +496,25 @@ function updatePlanBadge() {
   $("#plan-count").textContent = count;
 }
 
+// Farm-only items have no warframe.market slug, so the name is the key.
+const planKey = (slug, name) => slug ?? `name:${name}`;
+
+function inPlan(item) {
+  const id = planKey(item.slug, item.name);
+  return plan.some((p) => planKey(p.slug, p.name) === id);
+}
+
 function addToPlan(item, qty = 1) {
-  // Farm-only items have no warframe.market slug, so the name is the key.
-  const key = (p) => p.slug ?? `name:${p.name}`;
-  const id = item.slug ?? `name:${item.name}`;
-  if (plan.some((p) => key(p) === id)) {
+  if (inPlan(item)) {
     toast(`${item.name} is already in your plan`, "ok");
-    return;
+    return false;
   }
   plan.push({ slug: item.slug ?? null, name: item.name, thumb: item.thumb ?? null, qty, price: null });
   savePlan();
   toast(`${item.name} added to farm plan`, "ok");
   if ($("#view-plan").classList.contains("active")) renderPlan();
   if (item.slug) refreshPlanPrices([item.slug]);
+  return true;
 }
 
 function renderPlan() {
@@ -1113,7 +1131,6 @@ function renderFarming() {
     .sort((a, b) => b.score - a.score)
     .slice(0, 24);
 
-  const inPlan = (it) => plan.some((p) => (p.slug ?? `name:${p.name}`) === (it.s ?? `name:${it.n}`));
   const spots = farmSpots(notStarted).slice(0, 12);
   const relics = bestRelics(notStarted);
   const fissurePlan = relics
@@ -1188,7 +1205,7 @@ function renderFarming() {
               </div>
               ${s.it.s ? `<span class="fprice" data-fprice="${s.it.s}">…</span>` : `<span class="fprice muted">—</span>`}
               ${
-                inPlan(s.it)
+                inPlan({ slug: s.it.s ?? null, name: s.it.n })
                   ? `<span class="added" title="In your plan">✓</span>`
                   : `<button class="mini" data-add-plan="${s.it.s ?? ""}" data-add-name="${esc(s.it.n)}" data-add-thumb="${esc(s.it.t ?? "")}" title="Add to plan">+</button>`
               }

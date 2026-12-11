@@ -338,7 +338,7 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 .plan-head .stat { display: flex; flex-direction: column; }
 .plan-head .stat span { color: var(--muted); font-size: 11.5px; letter-spacing: 0.06em; }
 .plan-head .stat b { font-size: 19px; font-variant-numeric: tabular-nums; }
-.plan-head .stat b #plan-cost { color: var(--green); }
+.plan-head .stat b.cost { color: var(--green); }
 .plan-head .actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 
 .plan-body { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
@@ -350,14 +350,18 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
   padding: 9px 12px;
   border-bottom: 1px solid #ffffff08;
 }
-.plan-row .num .sell { color: var(--green); font-weight: 600; }
+.plan-row .num { text-align: right; }
+.plan-row.head span:nth-child(2) { text-align: right; }
 .price-btn {
+  display: block;
+  width: 100%;
   background: none;
   border: 0;
-  padding: 4px 6px;
+  padding: 4px 0;
   color: var(--green);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  text-align: right;
   cursor: pointer;
 }
 .price-btn:hover { text-decoration: underline; }
@@ -366,7 +370,7 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 .fprice.muted { color: var(--muted); font-weight: 400; }
 .added { color: var(--green); width: 28px; text-align: center; flex: none; }
 .plan-row.head { color: var(--muted); font-size: 11.5px; letter-spacing: 0.06em; background: #ffffff04; }
-.plan-row.hit { background: #4fd18b10; }
+
 .plan-row .item { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .plan-row .item img { width: 30px; height: 30px; object-fit: contain; border-radius: 6px; background: var(--panel2); }
 .plan-row .item .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
@@ -379,7 +383,7 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
   background: var(--bg2);
 }
 .plan-row .num { font-variant-numeric: tabular-nums; }
-.plan-row .hitbadge { color: var(--green); font-size: 11px; }
+
 .plan-empty { padding: 40px; text-align: center; color: var(--muted); }
 @media (max-width: 900px) {
   .plan-row { grid-template-columns: 1fr 70px 30px; gap: 6px; padding: 9px 8px; }
