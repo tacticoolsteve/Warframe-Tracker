@@ -137,7 +137,7 @@ function priceCell(p) {
   if (!p || p.error) return `<span class="spin">retry</span>`;
   if (p.sell == null) return `<div class="spin">no orders</div>`;
   const rank = p.maxRank != null ? ` R${p.maxRank}` : "";
-  return `<div class="sell">${p.sell}p<span class="rank">${rank}</span></div><div class="buy">buy ${p.buy ?? "—"}p</div>`;
+  return `<div class="sell">${p.sell}p<span class="rank">${rank}</span></div>`;
 }
 
 async function fillPrices(slugs) {
@@ -202,16 +202,13 @@ function renderDetail() {
   const maxRank = typeof d.item?.maxRank === "number" ? d.item.maxRank : null;
   const byRank = (o) => detailRank == null || o.rank === detailRank;
   const sells = (d.orders?.sell ?? []).filter(byRank);
-  const buys = (d.orders?.buy ?? []).filter(byRank);
   const best = sells[0];
-  const topBuy = buys[0];
   const chips = [];
   if (d.item?.ducats) chips.push(`<span class="pill gold">${d.item.ducats} ducats</span>`);
   if (d.item?.reqMasteryRank) chips.push(`<span class="pill">MR ${d.item.reqMasteryRank}</span>`);
   if (d.item?.tradingTax) chips.push(`<span class="pill">tax ${d.item.tradingTax.toLocaleString("en-US")} cr</span>`);
   if (d.item?.tradable === false) chips.push(`<span class="pill">not tradable</span>`);
   if (best) chips.push(`<span class="pill gold">cheapest ${plat(best.platinum)}</span>`);
-  if (topBuy) chips.push(`<span class="pill">buy orders up to ${plat(topBuy.platinum)}</span>`);
   if (en.wikiLink) chips.push(`<a class="pill" href="${esc(en.wikiLink)}" target="_blank" rel="noreferrer">wiki</a>`);
 
   $("#detail").innerHTML = `
@@ -243,15 +240,13 @@ function renderDetail() {
     <p class="hint">${maxRank != null ? "History includes every rank. " : ""}Volume bars show trades per hour or day.</p>
     <div class="orders">
       <div>
-        <h3>SELL ORDERS (you buy)${detailRank != null ? ` · RANK ${detailRank}` : ""}</h3>
-        ${orderList(sells, "buy", name)}
-      </div>
-      <div>
-        <h3>BUY ORDERS (you sell)${detailRank != null ? ` · RANK ${detailRank}` : ""}</h3>
-        ${orderList(buys, "sell", name)}
+        <h3>SELLERS${detailRank != null ? ` · RANK ${detailRank}` : ""}</h3>
+        ${orderList(sells, name)}
       </div>
     </div>
+    <div id="d-where" class="d-where"></div>
   `;
+  fillWhere(d);
 
   $("#d-add").addEventListener("click", () => {
     const qty = Math.max(1, Number($("#d-qty").value) || 1);
@@ -274,13 +269,13 @@ function renderDetail() {
     });
 }
 
-function orderList(orders, action, name) {
-  if (!orders?.length) return `<div class="callout">No orders right now.</div>`;
+function orderList(orders) {
+  if (!orders?.length) return `<div class="callout">No sellers right now.</div>`;
   return orders
     .slice(0, 10)
     .map(
       (o) => `
-      <div class="order" data-whisper="${esc(o.user.name)}" data-plat="${o.platinum}" data-action="${action}" data-name="${esc(name)}">
+      <div class="order">
         <span class="dot ${o.user.status === "ingame" ? "ingame" : o.user.status === "online" ? "online" : ""}"></span>
         <span class="plat">${o.platinum}p</span>
         <span class="who">${esc(o.user.name)}</span>
@@ -289,19 +284,6 @@ function orderList(orders, action, name) {
     )
     .join("");
 }
-
-$("#detail").addEventListener("click", async (e) => {
-  const order = e.target.closest(".order");
-  if (!order) return;
-  const verb = order.dataset.action === "buy" ? "buy" : "sell";
-  const text = `/w ${order.dataset.whisper} Hi! I want to ${verb}: "${order.dataset.name}" for ${order.dataset.plat}p. (warframe.market)`;
-  try {
-    await navigator.clipboard.writeText(text);
-    toast("Whisper copied", "ok");
-  } catch {
-    toast(text);
-  }
-});
 
 /* ------------------------------ chart ------------------------------ */
 
@@ -537,19 +519,6 @@ $("#plan-clear").addEventListener("click", () => {
   plan = [];
   savePlan();
   renderPlan();
-});
-$("#plan-wtb").addEventListener("click", async () => {
-  if (!plan.length) return toast("Farm plan is empty");
-  const lines = plan
-    .filter((p) => !p.owned)
-    .map((p) => `WTB ${p.name}${Number(p.qty) > 1 ? ` x${p.qty}` : ""} ${p.price != null ? `${p.price}p each` : ""}`.trim());
-  const text = lines.join("\n");
-  try {
-    await navigator.clipboard.writeText(text);
-    toast("WTB list copied", "ok");
-  } catch {
-    toast(text);
-  }
 });
 
 /* ------------------------------ mastery ------------------------------ */
@@ -798,6 +767,124 @@ $("#m-list").addEventListener("click", (e) => {
 const farming = { map: new Map(), relics: new Map(), loaded: false, prices: new Map() };
 const relicCache = new Map();
 
+async function ensureFarmData() {
+  if (farming.loaded) return true;
+  try {
+    const [data, relicData] = await Promise.all([api("/api/farm-data"), api("/api/relic-map")]);
+    farming.map = new Map(data.items.map((i) => [i.u, i]));
+    farming.relics = new Map(Object.entries(relicData.parts ?? {}));
+    farming.loaded = true;
+    relicCache.clear();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function openFissures(tier) {
+  const want = String(tier).toLowerCase();
+  return (ws?.fissures ?? []).filter((f) => !f.expired && String(f.tier ?? "").toLowerCase() === want);
+}
+
+const titleCase = (s) => String(s).replace(/\b[a-z]/g, (m) => m.toUpperCase());
+
+const PART_WORDS = new Set([
+  "blueprint", "set", "chassis", "neuroptics", "systems", "helmet", "barrel", "receiver", "stock",
+  "string", "limb", "upper", "lower", "blade", "handle", "hilt", "link", "gauntlet", "wiring",
+  "carapace", "cerebrum", "disc",
+]);
+
+// Farm data is keyed by the full item name, so strip part words to find the base item.
+function farmEntryFor(name) {
+  const byName = new Map([...farming.map.values()].map((x) => [x.n.toLowerCase(), x]));
+  const words = String(name).toLowerCase().replace(/_/g, " ").split(" ");
+  while (words.length) {
+    const hit = byName.get(words.join(" "));
+    if (hit) return hit;
+    if (!PART_WORDS.has(words[words.length - 1])) break;
+    words.pop();
+  }
+  return null;
+}
+
+// Where to get an item: relics and missions, plus any fissure that is open now.
+async function fillWhere(d) {
+  const box = $("#d-where");
+  if (!box) return;
+  box.innerHTML = `<div class="where-block"><div class="wk">Where to get it</div><div class="callout">Looking up drop spots…</div></div>`;
+  if (!ws) {
+    try {
+      ws = await api("/api/worldstate");
+    } catch {}
+  }
+  const ok = await ensureFarmData();
+  if (currentData?.slug !== d.slug) return;
+  if (!ok) {
+    box.innerHTML = `<div class="where-block"><div class="wk">Where to get it</div><div class="callout">Farm data did not load. Try again later.</div></div>`;
+    return;
+  }
+
+  const key = d.name.toLowerCase().replace(/_/g, " ");
+  const base = key.endsWith(" set") ? key.slice(0, -4) : key;
+  const entry = farmEntryFor(d.name);
+
+  const relicRows = [];
+  for (const [part, list] of farming.relics) {
+    if (part !== base && !part.startsWith(`${base} `)) continue;
+    for (const hit of list) relicRows.push({ part, relic: hit.r, ch: hit.ch, rar: hit.rar });
+  }
+  relicRows.sort((a, b) => b.ch - a.ch || a.relic.localeCompare(b.relic));
+
+  const missionRows = [];
+  for (const comp of entry?.comps ?? []) {
+    for (const drop of comp.drops) {
+      if (drop.ch < 5 || /cache|conclave/i.test(drop.l)) continue;
+      const spot = parseSpot(drop.l);
+      if (!spot) continue;
+      missionRows.push({ part: comp.n, node: spot.node, planet: spot.planet, mode: spot.mode, rot: spot.rot, ch: drop.ch });
+    }
+  }
+  missionRows.sort((a, b) => b.ch - a.ch);
+
+  const relicHtml = relicRows
+    .slice(0, 8)
+    .map((r) => {
+      const tier = r.relic.split(" ")[0];
+      const open = openFissures(tier);
+      const when = open.length
+        ? `<span class="fiss-open">open: ${open.slice(0, 2).map((f) => esc(f.node)).join(", ")}${open.length > 2 ? ` +${open.length - 2}` : ""}</span>`
+        : `<span class="muted">no ${esc(tier)} fissure now</span>`;
+      return `<div class="where-row">
+        <div class="wl"><b>${esc(r.relic)}</b> <span class="muted">${esc(titleCase(r.part))} · ${esc(r.rar || "—")} ${r.ch}%</span></div>
+        ${when}
+      </div>`;
+    })
+    .join("");
+
+  const missionHtml = missionRows
+    .slice(0, 8)
+    .map(
+      (m) => `<div class="where-row">
+        <div class="wl"><b>${esc(m.node)}</b> <span class="muted">${esc(m.planet)} · ${esc(m.mode)}${m.rot ? ` · Rotation ${esc(m.rot)}` : ""}</span></div>
+        <span class="v">${esc(titleCase(m.part))} · ${m.ch}%</span>
+      </div>`
+    )
+    .join("");
+
+  const head =
+    !d.item || d.item.tradable === false
+      ? "This item cannot be traded. Farm it here."
+      : "You can buy it from players, or farm it here.";
+
+  box.innerHTML = `<div class="where-block">
+    <div class="wk">Where to get it</div>
+    <p class="hint">${head}</p>
+    ${relicHtml ? `<div class="wk sub">Relics</div>${relicHtml}` : ""}
+    ${missionHtml ? `<div class="wk sub">Missions</div>${missionHtml}` : ""}
+    ${!relicHtml && !missionHtml ? `<div class="callout">No drop data for this item. Some items come from quests, vendors or events.</div>` : ""}
+  </div>`;
+}
+
 function relicsFor(name) {
   if (relicCache.has(name)) return relicCache.get(name);
   const prefix = `${String(name).toLowerCase()} `;
@@ -831,16 +918,8 @@ async function openFarming() {
   const saved = localStorage.getItem(ACCOUNT_KEY) || "";
   const stale = mastery.profile && Date.now() - (mastery.profile.loadedAt ?? 0) > 10 * 60_000;
   if (!mastery.items) await loadMasteryData();
-  if (!farming.loaded) {
-    try {
-      const [data, relicData] = await Promise.all([api("/api/farm-data"), api("/api/relic-map")]);
-      farming.map = new Map(data.items.map((i) => [i.u, i]));
-      farming.relics = new Map(Object.entries(relicData.parts ?? {}));
-      farming.loaded = true;
-      relicCache.clear();
-    } catch (e) {
-      toast(e.message, "err");
-    }
+  if (!farming.loaded && !(await ensureFarmData())) {
+    toast("Could not load farm data", "err");
   }
   if (saved && (!mastery.profile || stale)) await loadProfile(saved, stale);
   renderFarming();
@@ -888,6 +967,13 @@ function renderFarming() {
     body.innerHTML = `<div class="loading">Preparing farming data…</div>`;
     return;
   }
+  if (!ws) {
+    loadWorld()
+      .then(() => {
+        if ($("#view-farming").classList.contains("active")) renderFarming();
+      })
+      .catch(() => {});
+  }
 
   const p = mastery.profile;
   const mr = p.masteryRank;
@@ -917,6 +1003,9 @@ function renderFarming() {
 
   const spots = farmSpots(notStarted).slice(0, 12);
   const relics = bestRelics(notStarted);
+  const fissurePlan = relics
+    .map((r) => ({ relic: r, open: openFissures(r.name.split(" ")[0]) }))
+    .filter((x) => x.open.length);
 
   body.innerHTML = `
     <div class="plan-head">
@@ -930,6 +1019,25 @@ function renderFarming() {
     <p class="hint">Ready to level: unmastered items at or below your rank. Rank 30 items count as done.</p>
 
     <div class="farm-grid">
+      <div class="card wide">
+        <h3>Fissures open now for your relics</h3>
+        <p class="hint">Open these relics in the fissures shown. Each one can drop parts you still miss.</p>
+        <div class="list">
+          ${fissurePlan.length
+            ? fissurePlan.map((x) => `<div class="spot">
+                <div class="li">
+                  <span><b>${esc(x.relic.name)}</b> relic</span>
+                  <span class="v">${x.relic.items.size} missing · best ${x.relic.best}%</span>
+                </div>
+                <div class="spot-items">
+                  ${x.open.slice(0, 4).map((f) => `<span class="chip tiny">${esc(f.node)} · ${dur(Date.parse(f.expiry) - Date.now())}</span>`).join("")}
+                  ${x.open.length > 4 ? `<span class="muted">+${x.open.length - 4} more</span>` : ""}
+                </div>
+              </div>`).join("")
+            : '<div class="callout">No fissure is open for these relics right now. New ones start all day.</div>'}
+        </div>
+      </div>
+
       <div class="card">
         <h3>Closest to mastery</h3>
         <div class="list">

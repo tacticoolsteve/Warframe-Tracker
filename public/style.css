@@ -302,9 +302,19 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 .chart .line { fill: none; stroke: var(--gold); stroke-width: 1.8; }
 .chart .vol { fill: #4a7dbd55; }
 
-.orders { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+.orders { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 16px; }
 @media (max-width: 560px) { .orders { grid-template-columns: 1fr; } }
 .orders h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; }
+
+/* where to get it */
+.d-where { margin-top: 16px; }
+.where-block { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--panel); }
+.wk { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.wk.sub { margin-top: 12px; margin-bottom: 4px; }
+.where-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.where-row .wl { min-width: 0; }
+.where-row .v { color: var(--muted); white-space: nowrap; }
+.fiss-open { color: var(--gold); white-space: nowrap; }
 .order {
   display: flex;
   align-items: center;
