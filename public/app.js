@@ -73,6 +73,24 @@ function renderChips() {
   );
 }
 
+// Jump to the market for one item name. Clear the tag chip, or a weapon such as
+// Dark Dagger stays hidden behind "Mods" and shows "No items found".
+async function showMarketFor(name) {
+  $('.tabs button[data-tab="market"]').click();
+  market.tag = null;
+  market.query = name;
+  $("#search").value = name;
+  renderChips();
+  const results = await search();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  const key = name.toLowerCase();
+  const hit =
+    results.find((r) => r.name.toLowerCase() === key) ??
+    results.find((r) => r.name.toLowerCase().replace(/ blueprint$/, "") === key);
+  if (hit) openDetail(hit.slug);
+  else toast(`${name} is not on warframe.market`, "err");
+}
+
 let searchTimer;
 $("#search").addEventListener("input", (e) => {
   market.query = e.target.value.trim();
@@ -90,8 +108,10 @@ async function search() {
     market.results.forEach((it) => known.set(it.slug, { name: it.name, thumb: it.thumb }));
     renderResults();
     fillPrices(market.results.map((i) => i.slug));
+    return market.results;
   } catch (e) {
     toast(e.message, "err");
+    return [];
   }
 }
 
@@ -755,11 +775,7 @@ function renderMastery() {
 $("#m-list").addEventListener("click", (e) => {
   const row = e.target.closest(".m-row");
   if (!row) return;
-  $('.tabs button[data-tab="market"]').click();
-  $("#search").value = row.dataset.name;
-  market.query = row.dataset.name;
-  search();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  showMarketFor(row.dataset.name);
 });
 
 /* ------------------------------ optimized farming ------------------------------ */
@@ -1154,13 +1170,7 @@ $("#f-body").addEventListener("click", (e) => {
     return;
   }
   const target = e.target.closest("[data-name]");
-  if (target) {
-    $('.tabs button[data-tab="market"]').click();
-    $("#search").value = target.dataset.name;
-    market.query = target.dataset.name;
-    search();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
+  if (target) showMarketFor(target.dataset.name);
 });
 
 /* ------------------------------ world state ------------------------------ */
