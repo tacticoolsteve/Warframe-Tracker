@@ -1,0 +1,24 @@
+name: keep awake
+
+# Render sleeps a free web service after 15 idle minutes. One request every
+# 10 minutes keeps it up. Run only this one free service, or the monthly hours
+# are shared between them.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the health route
+        run: |
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 90 https://warframe-tracker-voms.onrender.com/api/health)
+            echo "try $i: $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "Health route did not answer 200"
+          exit 1
