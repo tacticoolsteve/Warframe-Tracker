@@ -346,17 +346,25 @@ async function copyText(text, okMsg) {
   }
 }
 
+// Green dot = in game now. Orange dot = online, not in game yet.
 function orderList(orders, name) {
   const live = (orders ?? []).filter((o) => o.user.status === "ingame" || o.user.status === "online");
   if (!live.length) return `<div class="callout">No sellers online right now.</div>`;
-  return `<p class="hint">Click an offer to copy the message.</p>${live
+  const ingame = live.filter((o) => o.user.status === "ingame");
+  const shown = ingame.length ? ingame : live;
+  const note = ingame.length
+    ? `<p class="hint">Green dot: in game now. Click an offer to copy the message.</p>`
+    : `<p class="hint">No seller is in game now, so these are online only. Orange dot: online, not in game.</p>`;
+  return `${note}${shown
     .slice(0, 6)
     .map(
       (o) => `
       <div class="order" data-who="${esc(o.user.name)}" data-plat="${o.platinum}" data-item="${esc(name)}" title="Copy message to ${esc(
         o.user.name
       )}">
-        <span class="dot ${o.user.status === "ingame" ? "ingame" : "online"}"></span>
+        <span class="dot ${o.user.status === "ingame" ? "ingame" : "online"}" title="${
+        o.user.status === "ingame" ? "In game now" : "Online, not in game"
+      }"></span>
         <span class="plat">${o.platinum}p</span>
         <span class="who">${esc(o.user.name)}</span>
         <span class="qty">×${o.quantity}${o.rank != null ? ` · r${o.rank}` : ""}</span>
