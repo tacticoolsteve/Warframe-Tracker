@@ -40,27 +40,38 @@ async function fetchJSON(url: string, retries = 1): Promise<any> {
 const WIKI = "https://wiki.warframe.com/api.php";
 
 function cleanWiki(raw: string) {
-  // Keep the plain sentences. Drop tables, sub-headings, bullet lists and templates.
+  // Keep the plain sentences, one line per paragraph.
+  // Drop tables, sub-headings, bullet lists and templates.
   const flat = raw
     .split("\n")
-    .filter((l) => !/^\s*(\{\||\|-|\||\}|\*|#|;|={2,})/.test(l))
+    .filter((l) => !/^\s*(\{\||\|-|\||\}|#|;|={2,}|\[\[File:)/.test(l))
+    .map((l) => l.replace(/^\s*\*+\s*/, "")) // keep list lines, drop the bullet
     .join("\n")
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace(/<ref[^>]*>[\s\S]*?<\/ref>/g, "")
     .replace(/<ref[^>]*\/>/g, "")
     .replace(/<[^>]+>/g, "")
     .replace(/\{\{\s*Nc\s*\|\s*(\d+)\s*\}\}/gi, "$1 Nightwave Creds")
+    .replace(/\{\{\s*sc\s*\|\s*([\d,]+)\s*\}\}/gi, "$1 Credits")
+    .replace(/\{\{\s*(?:[Ff]action|[Mm]|[Ww]|[Ww]eapon|[Dd])\s*\|\s*([^|}]+)[^}]*\}\}/g, "$1")
     .replace(/\{\{[^{}]*\}\}/g, "")
     .replace(/\[https?:\/\/\S+\s+([^\]]+)\]/g, "$1")
     .replace(/\[https?:\/\/\S+\]/g, "")
     .replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, "$1")
     .replace(/\[\[([^\]]+)\]\]/g, "$1")
-    .replace(/'{2,}/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (!flat) return "";
-  const text = flat.length > 260 ? flat.slice(0, 260).replace(/[ ,;:]\S*$/, "") + "…" : flat;
-  return /\.$/.test(text) ? text : `${text}.`;
+    .replace(/'{2,}/g, "");
+  const paras = flat
+    .split("\n")
+    .map((p) => p.replace(/\s+/g, " ").trim())
+    .filter((p) => p.length > 20);
+  const kept: string[] = [];
+  let size = 0;
+  for (const p of paras) {
+    if (kept.length >= 4 || size + p.length > 900) break;
+    kept.push(/\.$/.test(p) ? p : `${p}.`);
+    size += p.length;
+  }
+  return kept.join("\n");
 }
 
 async function acquisition(name: string) {

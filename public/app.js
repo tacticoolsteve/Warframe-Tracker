@@ -860,7 +860,7 @@ function farmEntryFor(name) {
 async function whereBlock(name, head) {
   const ok = await ensureFarmData();
   if (!ok) {
-    return `<div class="where-block"><div class="wk">Where to get it</div><div class="callout">Farm data did not load. Try again later.</div></div>`;
+    return `<div class="where-block"><div class="wk">Acquisition</div><div class="callout">Farm data did not load. Try again later.</div></div>`;
   }
 
   const key = name.toLowerCase().replace(/_/g, " ");
@@ -919,17 +919,22 @@ async function whereBlock(name, head) {
     } catch {}
   }
 
+  const hasDrops = Boolean(relicHtml || missionHtml);
+  const wikiHtml = wikiText
+    .split("\n")
+    .map((p) => `<p class="hint">${esc(p)}</p>`)
+    .join("");
+
   return `<div class="where-block">
-    <div class="wk">Where to get it</div>
-    <p class="hint">${head}</p>
+    <div class="wk">Acquisition</div>
+    ${hasDrops ? `<p class="hint">${head}</p>` : ""}
     ${relicHtml ? `<div class="wk sub">Relics</div>${relicHtml}` : ""}
     ${missionHtml ? `<div class="wk sub">Missions</div>${missionHtml}` : ""}
     ${
-      !relicHtml && !missionHtml
-        ? wikiText
-          ? `<p class="hint"><b>Wiki:</b> ${esc(wikiText)}</p>`
-          : `<div class="callout">No drop data for this item. Some items come from quests, vendors or events.</div>`
-        : ""
+      hasDrops
+        ? ""
+        : wikiHtml ||
+          `<div class="callout">No drop data for this item. Some items come from quests, vendors or events.</div>`
     }
   </div>`;
 }
@@ -937,7 +942,7 @@ async function whereBlock(name, head) {
 async function fillWhere(d) {
   const box = $("#d-where");
   if (!box) return;
-  box.innerHTML = `<div class="where-block"><div class="wk">Where to get it</div><div class="callout">Looking up drop spots…</div></div>`;
+  box.innerHTML = `<div class="where-block"><div class="wk">Acquisition</div><div class="callout">Looking up drop spots…</div></div>`;
   if (!ws) {
     try {
       ws = await api("/api/worldstate");
