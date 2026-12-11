@@ -145,7 +145,8 @@ async function search() {
     market.results = data.items;
     market.results.forEach((it) => known.set(it.slug, { name: it.name, thumb: it.thumb }));
     renderResults();
-    fillPrices(market.results.map((i) => i.slug));
+    // Prices for the rows on screen first. Scrolling loads the rest.
+    observeVisiblePrices();
     return market.results;
   } catch (e) {
     toast(e.message, "err");
@@ -166,7 +167,7 @@ function renderResults() {
     .map(
       (it) => `
       <div class="row ${market.selected === it.slug ? "selected" : ""}" data-slug="${it.slug}">
-        <img class="ico" src="${asset(it.thumb)}" alt="" loading="lazy" />
+        <img class="ico" src="${asset(it.thumb)}" alt="" loading="lazy" decoding="async" />
         <div class="meta">
           <div class="nm">${esc(it.name)}</div>
           <div class="tags">${esc(it.tags.filter((t) => t !== "component").slice(0, 3).join(" · "))}</div>
@@ -210,13 +211,69 @@ function priceCell(p) {
 }
 
 // Prices live for one minute. A cached price is drawn at once, then refreshed.
+// Ask for a price only when its row is near the screen.
+const priceAsked = new Set();
+
+function requestPrices(cells) {
+  const slugs = cells
+    .map((c) => c.dataset.price)
+    .filter((s) => s && !priceAsked.has(s));
+  slugs.forEach((s) => priceAsked.add(s));
+  if (slugs.length) fillPrices([...new Set(slugs)]);
+}
+
+const priceObserver =
+  typeof IntersectionObserver === "function"
+    ? new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            priceObserver.unobserve(entry.target);
+            requestPrices([entry.target]);
+          }
+        },
+        { rootMargin: "250px" }
+      )
+    : null;
+
+function observeVisiblePrices() {
+  const cells = $$("#results .price").filter((c) => c.textContent.trim() === "…");
+  if (!cells.length) return;
+  // The top rows start at once, so the list never sits empty.
+  requestPrices(cells.slice(0, 8));
+  if (!priceObserver) {
+    requestPrices(cells.slice(8));
+    return;
+  }
+  for (const cell of cells.slice(8)) priceObserver.observe(cell);
+}
+
+// Scrolling is the fallback: rows near the screen ask for their price too.
+window.addEventListener(
+  "scroll",
+  () => {
+    const cells = $$("#results .price").filter(
+      (c) => c.textContent.trim() === "…" && !priceAsked.has(c.dataset.price)
+    );
+    if (!cells.length) return;
+    const near = cells.filter((c) => c.getBoundingClientRect().top < window.innerHeight + 300);
+    if (!near.length) return;
+    near.forEach((c) => priceObserver?.unobserve(c));
+    requestPrices(near);
+  },
+  { passive: true }
+);
+
 async function fillPrices(slugs) {
   const stale = slugs.filter((s) => {
     const p = market.prices.get(s);
     return !p || Date.now() - (p.t || 0) > 60_000;
   });
-  for (let i = 0; i < stale.length; i += 8) {
-    const chunk = stale.slice(i, i + 8);
+  // Every chunk at once, not one after the other: prices land together.
+  const chunks = [];
+  for (let i = 0; i < stale.length; i += 8) chunks.push(stale.slice(i, i + 8));
+  await Promise.all(
+    chunks.map(async (chunk) => {
     try {
       const data = await api(`/api/prices?slugs=${chunk.join(",")}`);
       for (const p of data.prices) {
@@ -243,7 +300,8 @@ async function fillPrices(slugs) {
         if (cell) cell.innerHTML = `<span class="spin">—</span>`;
       }
     }
-  }
+    })
+  );
 }
 
 /* ------------------------------ item detail ------------------------------ */
@@ -528,9 +586,18 @@ function addToPlan(item, qty = 1) {
 
 const expandedPlan = new Set();
 
-function renderPlan() {
+let planSig = "";
+
+function renderPlan(force = false) {
   const body = $("#plan-body");
   const costEl = $("#plan-cost");
+  // Nothing in the plan changed: keep the rows already on the page.
+  const sig = plan.map((p) => `${planKey(p.slug, p.name)}|${p.price}|${p.qty}`).join("~");
+  if (!force && sig === planSig && body.children.length) {
+    updatePlanBadge();
+    return;
+  }
+  planSig = sig;
   if (!plan.length) {
     body.innerHTML = `<div class="plan-empty">Your plan is empty. Add items from Market or Farming.</div>`;
     $("#plan-items").textContent = "0";
@@ -547,7 +614,7 @@ function renderPlan() {
         return `<div class="plan-item">
           <div class="plan-row" data-plan-row="${esc(id)}">
             <div class="item">
-              ${p.thumb ? `<img src="${asset(p.thumb)}" alt="" />` : `<span class="m-ico"></span>`}
+              ${p.thumb ? `<img src="${asset(p.thumb)}" alt="" loading="lazy" decoding="async" />` : `<span class="m-ico"></span>`}
               <div style="min-width:0">
                 <div class="nm" data-open="${i}" title="Open the market card">${esc(p.name)}</div>
                 <div class="sub" data-acq="${i}"></div>
@@ -649,22 +716,32 @@ function renderPlan() {
 }
 
 // Under each plan item: what the wiki says about getting it.
+// The line is kept per item, so switching tabs does not fetch it again.
+const acqCache = new Map();
+async function planAcqLine(p) {
+  const key = p.name.toLowerCase();
+  if (acqCache.has(key)) return acqCache.get(key);
+  let line = "";
+  try {
+    const data = await api(`/api/acquisition/${encodeURIComponent(p.name)}`);
+    line = String(data?.text ?? "").split("\n")[0];
+  } catch {}
+  if (!line) line = await planFallbackLine(p.name);
+  acqCache.set(key, line);
+  return line;
+}
+
 async function fillPlanAcq() {
   const cells = $$("#plan-body [data-acq]");
   if (!cells.length) return;
-  for (const el of cells) {
-    const p = plan[Number(el.dataset.acq)];
-    if (!p) continue;
-    try {
-      const data = await api(`/api/acquisition/${encodeURIComponent(p.name)}`);
-      const line = String(data?.text ?? "").split("\n")[0];
-      if (line) {
-        el.textContent = line;
-        continue;
-      }
-    } catch {}
-    el.textContent = await planFallbackLine(p.name);
-  }
+  await Promise.all(
+    cells.map(async (el) => {
+      const p = plan[Number(el.dataset.acq)];
+      if (!p) return;
+      const line = await planAcqLine(p);
+      if (el.isConnected) el.textContent = line;
+    })
+  );
 }
 
 // No wiki line: give the relic count or the number of farm spots instead.
@@ -940,9 +1017,12 @@ masteryView.addEventListener("drop", async (e) => {
 $("#m-id").addEventListener("keydown", (e) => {
   if (e.key === "Enter") $("#m-load").click();
 });
+// Filtering 800 rows is cheap, but not on every key press.
+let masteryTimer;
 $("#m-search").addEventListener("input", (e) => {
   mastery.q = e.target.value.trim().toLowerCase();
-  renderMastery();
+  clearTimeout(masteryTimer);
+  masteryTimer = setTimeout(renderMastery, 120);
 });
 
 $("#m-sort").addEventListener("change", (e) => {
@@ -1033,7 +1113,7 @@ function renderMastery() {
       return `<div class="m-row" data-name="${esc(it.n)}" data-cat="${esc(it.c)}" data-mr="${esc(
         it.mr ?? ""
       )}" data-img="${esc(it.img ?? "")}">
-        ${it.img ? `<img src="https://cdn.warframestat.us/img/${esc(it.img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'" />` : `<span class="m-ico"></span>`}
+        ${it.img ? `<img src="https://cdn.warframestat.us/img/${esc(it.img)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'" />` : `<span class="m-ico"></span>`}
         <div class="item">
           <div class="nm">${esc(it.n)}</div>
           <div class="sub">${esc(it.c)} · MR ${it.mr}${it.cap > 30 ? ` · rank 40` : ""}</div>
@@ -1056,8 +1136,18 @@ $("#m-list").addEventListener("click", (e) => {
 const farming = { map: new Map(), relics: new Map(), loaded: false, prices: new Map() };
 const relicCache = new Map();
 
+let farmLoad = null;
 async function ensureFarmData() {
   if (farming.loaded) return true;
+  // Two tabs can ask at the same time: share one request.
+  if (farmLoad) return farmLoad;
+  farmLoad = loadFarmData();
+  const ok = await farmLoad;
+  farmLoad = null;
+  return ok;
+}
+
+async function loadFarmData() {
   try {
     const [data, relicData] = await Promise.all([api("/api/farm-data"), api("/api/relic-map")]);
     farming.map = new Map(data.items.map((i) => [i.u, i]));
@@ -1448,17 +1538,31 @@ function renderFarming() {
   `;
 }
 
+// Farming prices are kept for a minute, so switching tabs paints at once.
+const farmPriceCache = new Map(); // slug -> { text, t }
+
 function fillFarmPrices() {
   const slugs = farmSuggestions.map((s) => s.it.s).filter(Boolean).slice(0, 16);
-  for (let i = 0; i < slugs.length; i += 8) {
-    const chunk = slugs.slice(i, i + 8);
+  const paint = (slug) => {
+    const hit = farmPriceCache.get(slug);
+    const text = hit ? hit.text : "…";
+    document.querySelectorAll(`[data-fprice="${slug}"]`).forEach((el) => {
+      el.textContent = text;
+    });
+  };
+  slugs.forEach(paint);
+  const stale = slugs.filter((s) => {
+    const hit = farmPriceCache.get(s);
+    return !hit || Date.now() - hit.t > 60_000;
+  });
+  for (let i = 0; i < stale.length; i += 8) {
+    const chunk = stale.slice(i, i + 8);
     api(`/api/prices?slugs=${chunk.join(",")}`)
       .then((data) => {
         for (const row of data.prices) {
           const text = row.error || row.sell == null ? "—" : `${row.sell}p`;
-          document.querySelectorAll(`[data-fprice="${row.slug}"]`).forEach((el) => {
-            el.textContent = text;
-          });
+          farmPriceCache.set(row.slug, { text, t: Date.now() });
+          paint(row.slug);
         }
       })
       .catch(() => {

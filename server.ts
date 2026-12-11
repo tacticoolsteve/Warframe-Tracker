@@ -405,10 +405,10 @@ async function cleanupRawItems() {
 
 // ---------- http ----------
 
-function json(body: unknown, status = 200) {
+function json(body: unknown, status = 200, cache = "no-store") {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": cache },
   });
 }
 
@@ -421,7 +421,7 @@ async function api(path: string, url: URL) {
     await loadIndex();
     const limit = Math.min(Number(url.searchParams.get("limit") ?? 60) || 60, 200);
     const items = searchItems(url.searchParams.get("q") ?? "", url.searchParams.get("tag"), limit);
-    return json({ items });
+    return json({ items }, 200, "public, max-age=60");
   }
 
   if (path === "/api/prices") {
@@ -461,16 +461,16 @@ async function api(path: string, url: URL) {
       const market = byName.get(key) ?? byName.get(`${key} set`);
       return { ...it, s: market?.slug ?? null, t: market?.thumb ?? null };
     });
-    return json({ items: withMarket });
+    return json({ items: withMarket }, 200, "public, max-age=600");
   }
 
-  if (path === "/api/relic-map") return json({ parts: await ensureRelicMap() });
+  if (path === "/api/relic-map") return json({ parts: await ensureRelicMap() }, 200, "public, max-age=600");
 
   const acq = path.match(/^\/api\/acquisition\/(.+)$/);
   if (acq) {
     const name = decodeURIComponent(acq[1]).slice(0, 80);
     try {
-      return json(await acquisition(name));
+      return json(await acquisition(name), 200, "public, max-age=86400");
     } catch {
       return json({ text: "" });
     }
@@ -484,7 +484,7 @@ async function api(path: string, url: URL) {
       const market = byName.get(f.n.toLowerCase()) ?? byName.get(`${f.n.toLowerCase()} set`);
       return { u: f.u, n: f.n, comps: f.comps, s: market?.slug ?? null, t: market?.thumb ?? null };
     });
-    return json({ items });
+    return json({ items }, 200, "public, max-age=600");
   }
 
   const prof = path.match(/^\/api\/profile\/([0-9a-fA-F]{24})$/);
@@ -517,7 +517,7 @@ async function api(path: string, url: URL) {
 
   if (path === "/api/worldstate") {
     const ws = await cachedJSON("worldstate", 60_000, () => fetchJSON(`${STATUS}/pc`));
-    return json(ws);
+    return json(ws, 200, "public, max-age=30");
   }
 
   return json({ error: "not found" }, 404);
@@ -541,8 +541,10 @@ const server = Bun.serve({
       const filePath = join(PUBLIC, rel);
       if (!filePath.startsWith(PUBLIC)) return new Response("forbidden", { status: 403 });
       const file = Bun.file(filePath);
-      // Always revalidate: an old cached app.js must not run against a new page.
-      const headers = { "cache-control": "no-cache" };
+      // Pictures and fonts can stay in the browser. Code and pages always revalidate:
+      // an old cached app.js must not run against a new page.
+      const isAsset = /\.(webp|png|jpe?g|gif|svg|ico|woff2?)$/i.test(rel);
+      const headers = { "cache-control": isAsset ? "public, max-age=604800" : "no-cache" };
       if (await file.exists()) return new Response(file, { headers });
       return new Response(Bun.file(join(PUBLIC, "index.html")), { headers });
     } catch (err: any) {
