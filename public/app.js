@@ -854,7 +854,7 @@ masteryView.addEventListener("drop", async (e) => {
     return toast("Could not read that file", "err");
   }
   const id = idFromFile(text);
-  if (!id) return toast("No account ID in that file. Drop the page from warframe.com/api/user-data.", "err");
+  if (!id) return toast("No account ID in that file", "err");
   $("#m-id").value = id;
   loadProfile(id);
 });
@@ -930,7 +930,7 @@ function renderMastery() {
     $("#m-mr").textContent = "—";
     $("#m-mastered").textContent = "—";
     $("#m-missing").textContent = "—";
-    list.innerHTML = `<div class="plan-empty">Enter your account ID and press Load profile.<br><span class="muted">Get it from <a href="https://www.warframe.com/api/user-data" target="_blank" rel="noreferrer">warframe.com/api/user-data</a>, or drop the file here.</span></div>`;
+    list.innerHTML = `<div class="plan-empty">Enter your account ID and press Load profile.<br><span class="muted">Find it in the warframe.com cookie <code>gid</code>: press F12, open Application, Cookies.</span></div>`;
     return;
   }
 
