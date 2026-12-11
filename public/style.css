@@ -338,6 +338,7 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 .plan-head .stat { display: flex; flex-direction: column; }
 .plan-head .stat span { color: var(--muted); font-size: 11.5px; letter-spacing: 0.06em; }
 .plan-head .stat b { font-size: 19px; font-variant-numeric: tabular-nums; }
+.plan-head .stat b #plan-cost { color: var(--green); }
 .plan-head .actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
 
 .plan-body { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
