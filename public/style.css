@@ -76,13 +76,15 @@ a { color: var(--gold); }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 7px;
+  width: 30px;
+  height: 30px;
   color: var(--muted);
-  border: 1px solid transparent;
+  border: 0;
+  background: none;
+  opacity: 0.85;
 }
-.discord:hover { color: var(--gold); border-color: var(--gold-dim); }
+.discord:hover { color: var(--text); opacity: 1; }
+.discord:focus-visible { outline: 1px solid var(--gold-dim); outline-offset: 3px; }
 .tabs { display: flex; gap: 4px; flex: 1; }
 .tabs button {
   background: transparent;
