@@ -472,6 +472,44 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 .help-line p { margin: 0 0 6px; }
 .help-line a { color: var(--gold); text-decoration: none; border-bottom: 1px dotted var(--gold-dim); }
 .help-line a:hover { border-bottom-color: var(--gold); }
+.help-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  border-bottom: 1px solid transparent;
+  cursor: pointer;
+}
+.help-link:hover { color: var(--gold); border-bottom-color: var(--gold); }
+
+/* Centred panel for the ID help. */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(3, 3, 5, 0.78);
+  backdrop-filter: blur(3px);
+}
+.modal[hidden] { display: none; }
+.modal-card {
+  width: min(460px, 100%);
+  padding: 18px 20px 16px;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--gold-dim);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.modal-head h3 { margin: 0; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; }
+.modal-steps { margin: 14px 0 10px; padding-left: 20px; color: var(--text); font-size: 13px; }
+.modal-steps li { margin: 7px 0; }
+.modal-steps b { color: var(--gold); font-weight: 600; }
+.modal .hint { margin: 0; color: var(--muted); font-size: 12px; }
 #view-mastery.drop-on { outline: 1px dashed var(--gold-dim); outline-offset: 6px; }
 
 @media (max-width: 640px) {

@@ -822,6 +822,21 @@ $("#m-load").addEventListener("click", () => {
   loadProfile(id);
 });
 
+// The ID help panel. Open from the Mastery tab, close with the ×, the backdrop or Esc.
+function setIdModal(open) {
+  const modal = $("#id-modal");
+  if (!modal) return;
+  modal.hidden = !open;
+}
+$("#id-help").addEventListener("click", () => setIdModal(true));
+$("#id-modal-close").addEventListener("click", () => setIdModal(false));
+$("#id-modal").addEventListener("click", (e) => {
+  if (e.target === $("#id-modal")) setIdModal(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") setIdModal(false);
+});
+
 // A game log holds other 24-character codes, so read only an ID behind a known key.
 function idFromFile(text) {
   const found =

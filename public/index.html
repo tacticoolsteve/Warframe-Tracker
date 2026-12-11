@@ -112,8 +112,7 @@
           </div>
         </div>
         <div class="hint help-line">
-          <p><b>How to get your ID:</b> log in at <a href="https://www.warframe.com/" target="_blank" rel="noreferrer">warframe.com</a>. Press F12, open <b>Application</b>, then <b>Cookies</b>, then <b>https://www.warframe.com</b>. Copy the value of <code>gid</code>. That is your ID.</p>
-          <p>You can also drop a saved page that holds the ID. The site finds it in the file.</p>
+          <button class="help-link" id="id-help" type="button">How to get your ID</button>
         </div>
         <div class="search-row">
           <div class="filter-line">
@@ -143,6 +142,24 @@
         <div id="world" class="world"></div>
       </section>
     </main>
+
+    <div class="modal" id="id-modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="id-modal-title">
+        <div class="modal-head">
+          <h3 id="id-modal-title">How to get your ID</h3>
+          <button class="mini" id="id-modal-close" type="button" title="Close">×</button>
+        </div>
+        <ol class="modal-steps">
+          <li>Log in at <a href="https://www.warframe.com/" target="_blank" rel="noreferrer">warframe.com</a>.</li>
+          <li>Press <b>F12</b>.</li>
+          <li>Click <b>≫</b> after <b>Sources</b>, then <b>Application</b>.</li>
+          <li>Open <b>Cookies</b>, then <b>https://www.warframe.com</b>.</li>
+          <li>Find the row <b>gid</b>. Double-click its <b>Value</b> and press Ctrl+C.</li>
+          <li>Paste it in the ID box and press <b>Load profile</b>.</li>
+        </ol>
+        <p class="hint">The value has 24 letters and numbers. You can also drop a saved page that holds the ID onto this tab.</p>
+      </div>
+    </div>
 
     <div id="toasts" class="toasts"></div>
     <script src="/app.js"></script>
