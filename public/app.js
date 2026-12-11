@@ -318,7 +318,7 @@ function renderDetail() {
       <button data-mode="90d" class="${chartMode === "90d" ? "active" : ""}">90 days</button>
     </div>
     <div class="chart">${drawChart(statsPoints(d.stats, chartMode))}</div>
-    <p class="hint">${maxRank != null ? "History includes every rank. " : ""}Volume bars show trades per hour or day.</p>
+    ${maxRank != null ? '<p class="hint">History includes every rank.</p>' : ""}
     <div class="orders">
       <div>
         <h3>SELLERS${detailRank != null ? ` · RANK ${detailRank}` : ""}</h3>
@@ -374,9 +374,7 @@ function orderList(orders, name) {
   if (!live.length) return `<div class="callout">No sellers online right now.</div>`;
   const ingame = live.filter((o) => o.user.status === "ingame");
   const shown = ingame.length ? ingame : live;
-  const note = ingame.length
-    ? `<p class="hint">Green dot: in game now. Click an offer to copy the message.</p>`
-    : `<p class="hint">No seller is in game now, so these are online only. Orange dot: online, not in game.</p>`;
+  const note = `<p class="hint">Click an offer to copy the message.</p>`;
   return `${note}${shown
     .slice(0, 6)
     .map(
@@ -384,9 +382,6 @@ function orderList(orders, name) {
       <div class="order" data-who="${esc(o.user.name)}" data-plat="${o.platinum}" data-item="${esc(name)}" title="Copy message to ${esc(
         o.user.name
       )}">
-        <span class="dot ${o.user.status === "ingame" ? "ingame" : "online"}" title="${
-        o.user.status === "ingame" ? "In game now" : "Online, not in game"
-      }"></span>
         <span class="plat">${o.platinum}p</span>
         <span class="who">${esc(o.user.name)}</span>
         <span class="qty">×${o.quantity}${o.rank != null ? ` · r${o.rank}` : ""}</span>
@@ -513,6 +508,9 @@ function addToPlan(item, qty = 1) {
   savePlan();
   toast(`${item.name} added to farm plan`, "ok");
   if ($("#view-plan").classList.contains("active")) renderPlan();
+  // Keep the market rows in step with the plan, even when the add came from the card.
+  const rowBtn = document.querySelector(`#results .row[data-slug="${item.slug}"] [data-add]`);
+  if (rowBtn) rowBtn.outerHTML = `<span class="added" title="In your plan">✓</span>`;
   if (item.slug) refreshPlanPrices([item.slug]);
   return true;
 }

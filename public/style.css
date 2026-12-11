@@ -318,9 +318,6 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 .order .plat { font-weight: 700; width: 46px; font-variant-numeric: tabular-nums; }
 .order .who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
 .order .qty { color: var(--muted); font-size: 11.5px; }
-.dot { width: 7px; height: 7px; border-radius: 50%; background: #556; flex: none; }
-.dot.ingame { background: var(--green); box-shadow: 0 0 6px #4fd18b88; }
-.dot.online { background: #c9542f; }
 .callout { border: 1px dashed var(--line); border-radius: 8px; padding: 12px; color: var(--muted); font-size: 12.5px; }
 
 /* ---------- plan ---------- */
