@@ -253,13 +253,6 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 }
 .pill.gold { color: var(--gold); border-color: var(--gold-dim); }
 .d-actions { display: flex; gap: 8px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
-.d-actions input[type="number"] {
-  width: 62px;
-  padding: 6px 8px;
-  border-radius: 7px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-}
 .btn {
   border: 1px solid var(--gold-dim);
   background: linear-gradient(180deg, #d1242a29, #d1242a0a);

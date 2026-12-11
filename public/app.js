@@ -299,7 +299,7 @@ function renderDetail() {
     </div>
     <div class="d-stats">${chips.join("")}</div>
     <div class="d-actions">
-      <input type="number" id="d-qty" value="1" min="1" max="99" />
+      <button class="btn" id="d-refresh">Refresh prices</button>
       ${
         inPlan({ slug: d.slug, name })
           ? `<button class="btn" id="d-add" disabled>In your plan ✓</button>`
@@ -330,10 +330,14 @@ function renderDetail() {
   fillWhere(d);
 
   $("#d-add").addEventListener("click", (e) => {
-    const qty = Math.max(1, Number($("#d-qty").value) || 1);
-    if (!addToPlan({ slug: d.slug, name, thumb: d.thumb }, qty)) return;
+    if (!addToPlan({ slug: d.slug, name, thumb: d.thumb }, 1)) return;
     e.currentTarget.textContent = "In your plan ✓";
     e.currentTarget.disabled = true;
+  });
+  $("#d-refresh").addEventListener("click", () => {
+    market.prices.delete(d.slug);
+    fillPrices([d.slug]);
+    openDetail(d.slug);
   });
   $("#d-market").addEventListener("click", () =>
     window.open(`https://warframe.market/items/${d.slug}`, "_blank", "noreferrer")
