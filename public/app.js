@@ -249,6 +249,8 @@ let chartMode = "48h";
 let detailRank = null; // null = all ranks, number = exact rank
 
 async function openDetail(slug) {
+  // A price refresh re-opens the same card, so keep the rank the user picked.
+  const sameCard = current === slug && currentData != null;
   market.selected = slug;
   $$("#results .row").forEach((r) => r.classList.toggle("selected", r.dataset.slug === slug));
   current = slug;
@@ -263,7 +265,7 @@ async function openDetail(slug) {
     if (current !== slug) return;
     const base = known.get(slug) ?? { name: slug, thumb: null };
     currentData = { slug, item, orders, stats, name: item?.i18n?.en?.name ?? base.name, thumb: item?.i18n?.en?.thumb ?? base.thumb };
-    detailRank = typeof item?.maxRank === "number" ? item.maxRank : null;
+    if (!sameCard) detailRank = typeof item?.maxRank === "number" ? item.maxRank : null;
     known.set(slug, { name: currentData.name, thumb: currentData.thumb });
     renderDetail();
   } catch (e) {
