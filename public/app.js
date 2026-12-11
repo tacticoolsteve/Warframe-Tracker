@@ -58,7 +58,7 @@ const CHIPS = [
   { id: "riven_mod", label: "Rivens" },
 ];
 
-const market = { tag: "set", query: "", results: [], prices: new Map(), selected: null };
+const market = { tag: null, query: "", results: [], prices: new Map(), selected: null };
 const priceRetried = new Set();
 let known = new Map(); // slug -> {name, thumb}
 
