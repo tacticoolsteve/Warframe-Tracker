@@ -822,7 +822,8 @@ $("#plan-clear").addEventListener("click", () => {
 
 const ACCOUNT_KEY = "tenno.account";
 const PROFILES_KEY = "tenno.profiles";
-const mastery = { profile: null, items: null, xp: new Map(), category: null, q: "", onlyMissing: true, sort: "progress" };
+const mastery = { profile: null, items: null, xp: new Map(), category: null, q: "", onlyMissing: true, sort: "progress", page: 1 };
+const MASTERY_PAGE = 25;
 
 // Accept a plain ID, a profile link, or any text that holds one. Find the 24 hex ID inside.
 function idFromText(text) {
@@ -1021,12 +1022,14 @@ $("#m-id").addEventListener("keydown", (e) => {
 let masteryTimer;
 $("#m-search").addEventListener("input", (e) => {
   mastery.q = e.target.value.trim().toLowerCase();
+  mastery.page = 1;
   clearTimeout(masteryTimer);
   masteryTimer = setTimeout(renderMastery, 120);
 });
 
 $("#m-sort").addEventListener("change", (e) => {
   mastery.sort = e.target.value;
+  mastery.page = 1;
   renderMastery();
 });
 
@@ -1060,6 +1063,7 @@ function renderMasteryChips() {
     chip.addEventListener("click", () => {
       if (chip.dataset.missing) mastery.onlyMissing = !mastery.onlyMissing;
       else mastery.category = chip.dataset.cat || null;
+      mastery.page = 1;
       renderMasteryChips();
       renderMastery();
     })
@@ -1095,17 +1099,21 @@ function renderMastery() {
   if (mastery.q) rows = rows.filter((i) => i.n.toLowerCase().includes(mastery.q));
   if (mastery.onlyMissing) rows = rows.filter((i) => !masteryStatus(i).done);
 
-  rows = rows
-    .slice()
-    .sort((a, b) => compareMastery(a, b, mastery.sort))
-    .slice(0, 300);
+  rows = rows.slice().sort((a, b) => compareMastery(a, b, mastery.sort));
 
   if (!rows.length) {
     list.innerHTML = `<div class="plan-empty">Nothing matches this filter.</div>`;
     return;
   }
 
-  list.innerHTML = rows
+  // 25 rows a page, so a full list never builds hundreds of rows at once.
+  const total = rows.length;
+  const pages = Math.max(1, Math.ceil(total / MASTERY_PAGE));
+  mastery.page = Math.min(Math.max(1, mastery.page), pages);
+  const from = (mastery.page - 1) * MASTERY_PAGE;
+  const shown = rows.slice(from, from + MASTERY_PAGE);
+
+  list.innerHTML = shown
     .map((it) => {
       const st = masteryStatus(it);
       const cls = st.done ? "done" : st.xp > 0 ? "partial" : "none";
@@ -1122,10 +1130,37 @@ function renderMastery() {
         <span class="mstat ${cls}">${label}</span>
       </div>`;
     })
-    .join("");
+    .join("") + pagerHtml(mastery.page, pages, total);
+}
+
+// Page buttons: 1 … 4 5 6 … 33
+function pagerHtml(page, pages, total) {
+  if (pages < 2) return `<div class="pager"><span class="muted">${total} items · page 1 of 1</span></div>`;
+  const nums = [];
+  const want = new Set([1, pages]);
+  for (let n = page - 2; n <= page + 2; n++) if (n >= 1 && n <= pages) want.add(n);
+  let last = 0;
+  for (const n of [...want].sort((a, b) => a - b)) {
+    if (last && n - last > 1) nums.push(`<span class="muted">…</span>`);
+    nums.push(`<button class="pager-btn ${n === page ? "active" : ""}" data-page="${n}">${n}</button>`);
+    last = n;
+  }
+  return `<div class="pager">
+    <button class="pager-btn" data-page="${Math.max(1, page - 1)}" ${page === 1 ? "disabled" : ""}>Prev</button>
+    ${nums.join("")}
+    <button class="pager-btn" data-page="${Math.min(pages, page + 1)}" ${page === pages ? "disabled" : ""}>Next</button>
+    <span class="muted">${total} items · page ${page} of ${pages}</span>
+  </div>`;
 }
 
 $("#m-list").addEventListener("click", (e) => {
+  const pageBtn = e.target.closest("[data-page]");
+  if (pageBtn && !pageBtn.disabled) {
+    mastery.page = Number(pageBtn.dataset.page) || 1;
+    renderMastery();
+    $("#m-list").scrollIntoView({ block: "start", behavior: "smooth" });
+    return;
+  }
   const row = e.target.closest(".m-row");
   if (!row) return;
   showMarketFor(row.dataset.name, { c: row.dataset.cat, mr: row.dataset.mr, img: row.dataset.img });
@@ -1491,7 +1526,7 @@ function renderFarming() {
           <div class="chips">
             <button class="chip ${ref === "fissures" ? "active" : ""}" data-farm-ref="fissures">Fissures</button>
             <button class="chip ${ref === "relics" ? "active" : ""}" data-farm-ref="relics">Relics</button>
-            <button class="chip ${ref === "spots" ? "active" : ""}" data-farm-ref="spots">Farm spots</button>
+            <button class="chip ${ref === "spots" ? "active" : ""}" data-farm-ref="spots">Farm Spots</button>
           </div>
         </div>
 
