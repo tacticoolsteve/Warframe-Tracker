@@ -83,9 +83,23 @@ async function acquisition(name: string) {
     });
     if (!res.ok) throw new Error(`wiki ${res.status}`);
     const raw = await res.json();
-    const text: string = raw?.parse?.wikitext?.["*"] ?? "";
-    const m = text.match(/==\s*Acquisition\s*==([\s\S]*?)(\n==[^=]|$)/i);
-    return { text: m ? cleanWiki(m[1]) : "" };
+    const page: string = raw?.parse?.wikitext?.["*"] ?? "";
+    // Most pages have an "Acquisition" heading. Some write the line inside
+    // a template: {{Acquisition|Nepheri's blueprint is acquired from ...}}
+    let source = "";
+    const heading = page.match(/==\s*Acquisition\s*==([\s\S]*?)(\n==[^=]|$)/i);
+    if (heading) source = heading[1];
+    else {
+      const tpl = page.match(/\{\{\s*Acquisition\s*\|([^}]*)\}/i);
+      // The text may hold a wiki link such as [[Bounty#Narmer Bounties|Narmer
+      // Bounties]], so keep the whole argument and only cut named settings.
+      let arg = tpl ? tpl[1].trim() : "";
+      if (arg && !/^[a-z_]+\s*=/i.test(arg)) {
+        arg = arg.replace(/\|[a-z_]+\s*=[^|]*$/gi, "").trim();
+        source = arg;
+      }
+    }
+    return { text: cleanWiki(source) };
   });
 }
 

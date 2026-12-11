@@ -58,6 +58,7 @@ const CHIPS = [
 ];
 
 const market = { tag: "set", query: "", results: [], prices: new Map(), selected: null };
+const priceRetried = new Set();
 let known = new Map(); // slug -> {name, thumb}
 
 function renderChips() {
@@ -119,7 +120,7 @@ async function showNoMarketCard(name, info = {}) {
   }
   const box = $("#d-where");
   if (!box) return;
-  box.innerHTML = await whereBlock(name, "This item cannot be traded. Farm it here.");
+  box.innerHTML = await whereBlock(name, "Farm it here. Players cannot trade this item.");
 }
 
 let searchTimer;
@@ -210,6 +211,14 @@ async function fillPrices(slugs) {
         const cell = document.querySelector(`[data-price="${p.slug}"]`);
         if (p.error) {
           if (cell) cell.innerHTML = `<span class="spin">retry</span>`;
+          // warframe.market drops a request now and then. Ask once more.
+          if (!priceRetried.has(p.slug)) {
+            priceRetried.add(p.slug);
+            setTimeout(() => {
+              market.prices.delete(p.slug);
+              fillPrices([p.slug]);
+            }, 2500);
+          }
           continue;
         }
         p.t = Date.now();
@@ -475,13 +484,18 @@ function updatePlanBadge() {
 }
 
 function addToPlan(item, qty = 1) {
-  const existing = plan.find((p) => p.slug === item.slug);
-  if (existing) existing.qty = (Number(existing.qty) || 1) + qty;
-  else plan.push({ slug: item.slug, name: item.name, thumb: item.thumb ?? null, qty, target: null, owned: false, price: null });
+  // Farm-only items have no warframe.market slug, so the name is the key.
+  const key = (p) => p.slug ?? `name:${p.name}`;
+  const id = item.slug ?? `name:${item.name}`;
+  if (plan.some((p) => key(p) === id)) {
+    toast(`${item.name} is already in your plan`, "ok");
+    return;
+  }
+  plan.push({ slug: item.slug ?? null, name: item.name, thumb: item.thumb ?? null, qty, price: null });
   savePlan();
   toast(`${item.name} added to farm plan`, "ok");
   if ($("#view-plan").classList.contains("active")) renderPlan();
-  refreshPlanPrices([item.slug]);
+  if (item.slug) refreshPlanPrices([item.slug]);
 }
 
 function renderPlan() {
@@ -493,64 +507,29 @@ function renderPlan() {
     return;
   }
   body.innerHTML = `
-    <div class="plan-row head">
-      <span></span><span>Item</span><span>Qty</span><span class="hide-sm">Unit</span>
-      <span class="hide-sm">Total</span><span class="hide-sm">Target</span><span></span>
-    </div>
+    <div class="plan-row head"><span>Item</span><span>Price</span><span></span></div>
     ${plan
       .map((p, i) => {
-        const unit = p.price;
-        const total = unit == null ? null : unit * (Number(p.qty) || 1);
-        const hit = p.target && unit != null && unit <= p.target;
-        return `<div class="plan-row ${hit ? "hit" : ""}" data-i="${i}">
-          <input type="checkbox" data-owned="${i}" ${p.owned ? "checked" : ""} title="Already have it" />
-          <div class="item" data-open="${p.slug}" title="Show market orders">
-            <img src="${asset(p.thumb)}" alt="" />
+        const price = p.price;
+        return `<div class="plan-row" data-i="${i}">
+          <div class="item" data-open="${i}" title="Open details and acquisition">
+            ${p.thumb ? `<img src="${asset(p.thumb)}" alt="" />` : `<span class="m-ico"></span>`}
             <div style="min-width:0">
               <div class="nm">${esc(p.name)}</div>
-              <div class="sub">${hit ? '<span class="hitbadge">target reached</span>' : esc(p.slug)}</div>
+              <div class="sub">${price == null ? "farm only" : "buy with plat or farm"}</div>
             </div>
           </div>
-          <input type="number" min="1" max="99" value="${p.qty}" data-qty="${i}" />
-          <span class="num hide-sm" title="Cheapest sell order on warframe.market">${plat(unit)}</span>
-          <span class="num hide-sm">${plat(total)}</span>
-          <input type="number" min="0" placeholder="—" value="${p.target ?? ""}" data-target="${i}" class="hide-sm" />
+          <span class="num">${price == null ? `<span class="muted">—</span>` : `<span class="sell">${price}p</span>`}</span>
           <button class="mini" data-remove="${i}" title="Remove">×</button>
         </div>`;
       })
       .join("")}`;
 
-  const items = plan.reduce((n, p) => n + (Number(p.qty) || 1), 0);
-  const cost = plan.reduce((sum, p) => (p.owned ? sum : sum + (p.price ?? 0) * (Number(p.qty) || 1)), 0);
-  $("#plan-items").textContent = items;
+  const cost = plan.reduce((sum, p) => sum + (p.price ?? 0), 0);
+  $("#plan-items").textContent = String(plan.length);
   $("#plan-cost").textContent = cost.toLocaleString("en-US");
   updatePlanBadge();
 
-  body.querySelectorAll("[data-qty]").forEach((inp) =>
-    inp.addEventListener("change", (e) => {
-      const i = Number(e.target.dataset.qty);
-      plan[i].qty = Math.max(1, Number(e.target.value) || 1);
-      savePlan();
-      renderPlan();
-    })
-  );
-  body.querySelectorAll("[data-target]").forEach((inp) =>
-    inp.addEventListener("change", (e) => {
-      const i = Number(e.target.dataset.target);
-      const v = Number(e.target.value);
-      plan[i].target = v > 0 ? v : null;
-      savePlan();
-      renderPlan();
-    })
-  );
-  body.querySelectorAll("[data-owned]").forEach((inp) =>
-    inp.addEventListener("change", (e) => {
-      const i = Number(e.target.dataset.owned);
-      plan[i].owned = e.target.checked;
-      savePlan();
-      renderPlan();
-    })
-  );
   body.querySelectorAll("[data-remove]").forEach((btn) =>
     btn.addEventListener("click", () => {
       plan.splice(Number(btn.dataset.remove), 1);
@@ -560,9 +539,13 @@ function renderPlan() {
   );
   body.querySelectorAll("[data-open]").forEach((el) =>
     el.addEventListener("click", () => {
-      $('.tabs button[data-tab="market"]').click();
-      openDetail(el.dataset.open);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      const p = plan[Number(el.dataset.open)];
+      if (!p) return;
+      if (p.slug) {
+        $('.tabs button[data-tab="market"]').click();
+        openDetail(p.slug);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else showMarketFor(p.name);
     })
   );
 }
@@ -947,14 +930,13 @@ async function whereBlock(name, head) {
     )
     .join("");
 
-  // No drops in the game files: ask the wiki how the item is bought or earned.
+  // The wiki line explains how the item is bought or earned, which drop tables
+  // do not show. Ask for it even when the item has drops.
   let wikiText = "";
-  if (!relicHtml && !missionHtml) {
-    try {
-      const a = await api(`/api/acquisition/${encodeURIComponent(name)}`);
-      wikiText = a?.text ?? "";
-    } catch {}
-  }
+  try {
+    const a = await api(`/api/acquisition/${encodeURIComponent(name)}`);
+    wikiText = a?.text ?? "";
+  } catch {}
 
   const hasDrops = Boolean(relicHtml || missionHtml);
   const wikiHtml = wikiText
@@ -967,12 +949,7 @@ async function whereBlock(name, head) {
     ${hasDrops ? `<p class="hint">${head}</p>` : ""}
     ${relicHtml ? `<div class="wk sub">Relics</div>${relicHtml}` : ""}
     ${missionHtml ? `<div class="wk sub">Missions</div>${missionHtml}` : ""}
-    ${
-      hasDrops
-        ? ""
-        : wikiHtml ||
-          `<div class="callout">No drop data for this item. Some items come from quests, vendors or events.</div>`
-    }
+    ${wikiHtml || (hasDrops ? "" : `<div class="callout">No drop data for this item. Some items come from quests, vendors or events.</div>`)}
   </div>`;
 }
 
@@ -987,8 +964,8 @@ async function fillWhere(d) {
   }
   const head =
     !d.item || d.item.tradable === false
-      ? "This item cannot be traded. Farm it here."
-      : "You can buy it from players, or farm it here.";
+      ? "Farm it here. Players cannot trade this item."
+      : "Buy it with platinum from players, or farm it here.";
   const html = await whereBlock(d.name, head);
   if (currentData?.slug !== d.slug) return;
   box.innerHTML = html;
@@ -1168,7 +1145,7 @@ function renderFarming() {
       </div>
 
       <div class="card">
-        <h3>Best next builds at MR ${mr}</h3>
+        <h3>Best next items at MR ${mr}</h3>
         <div class="list">
           ${farmSuggestions.slice(0, 10).map((s) => {
             const relicList = relicsFor(s.it.n);
@@ -1182,7 +1159,8 @@ function renderFarming() {
                 <div class="nm">${esc(s.it.n)} <span class="pill">MR ${s.it.mr}</span></div>
                 <div class="sub">${esc(s.it.c)} · ${esc(spotsText)}</div>
               </div>
-              ${s.it.s ? `<span class="pill gold" data-fprice="${s.it.s}">…</span><button class="mini" data-add-plan="${s.it.s}" data-add-name="${esc(s.it.n)}" data-add-thumb="${esc(s.it.t ?? "")}">+</button>` : `<span class="pill">not tradable</span>`}
+              ${s.it.s ? `<span class="pill gold" data-fprice="${s.it.s}">…</span>` : `<span class="pill">farm only</span>`}
+              <button class="mini" data-add-plan="${s.it.s ?? ""}" data-add-name="${esc(s.it.n)}" data-add-thumb="${esc(s.it.t ?? "")}" title="Add to plan">+</button>
             </div>`;
           }).join("") || '<div class="callout">Nothing left to build at your rank.</div>'}
         </div>
@@ -1209,7 +1187,7 @@ function renderFarming() {
 
       <div class="card wide">
         <h3>Best mission farm spots for what you miss</h3>
-        <p class="hint">Ranked by how many missing items drop there. One run can feed several builds.</p>
+        <p class="hint">Ranked by how many missing items drop there. One run can feed several items.</p>
         <div class="list">
           ${spots.length
             ? spots.map((s) => `<div class="spot">
@@ -1249,16 +1227,15 @@ function fillFarmPrices() {
 $("#f-body").addEventListener("click", (e) => {
   const add = e.target.closest("[data-add-plan]");
   if (add) {
-    addToPlan(
-      { slug: add.dataset.addPlan, name: add.dataset.addName, thumb: add.dataset.addThumb || null },
-      1
-    );
+    addToPlan({
+      slug: add.dataset.addPlan || null,
+      name: add.dataset.addName,
+      thumb: add.dataset.addThumb || null,
+    });
     return;
   }
   if (e.target.closest("#f-plan-all")) {
-    farmSuggestions.slice(0, 5).forEach((s) => {
-      if (s.it.s) addToPlan({ slug: s.it.s, name: s.it.n, thumb: s.it.t }, 1);
-    });
+    farmSuggestions.slice(0, 5).forEach((s) => addToPlan({ slug: s.it.s ?? null, name: s.it.n, thumb: s.it.t }));
     toast("Top 5 added to your plan", "ok");
     return;
   }

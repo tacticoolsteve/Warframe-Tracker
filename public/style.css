@@ -343,12 +343,13 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 .plan-body { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
 .plan-row {
   display: grid;
-  grid-template-columns: 26px 1fr 70px 90px 90px 90px 34px;
+  grid-template-columns: 1fr 90px 34px;
   gap: 10px;
   align-items: center;
   padding: 9px 12px;
   border-bottom: 1px solid #ffffff08;
 }
+.plan-row .num .sell { color: var(--green); font-weight: 600; }
 .plan-row.head { color: var(--muted); font-size: 11.5px; letter-spacing: 0.06em; background: #ffffff04; }
 .plan-row.hit { background: #4fd18b10; }
 .plan-row .item { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -366,12 +367,8 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 .plan-row .hitbadge { color: var(--green); font-size: 11px; }
 .plan-empty { padding: 40px; text-align: center; color: var(--muted); }
 @media (max-width: 900px) {
-  .plan-row { grid-template-columns: 24px 1fr 54px 62px 62px 62px 30px; gap: 6px; padding: 9px 8px; }
+  .plan-row { grid-template-columns: 1fr 70px 30px; gap: 6px; padding: 9px 8px; }
   .plan-row .num { font-size: 12px; }
-}
-@media (max-width: 560px) {
-  .plan-row { grid-template-columns: 24px 1fr 50px 30px; }
-  .plan-row .hide-sm { display: none; }
 }
 
 /* ---------- farming ---------- */
