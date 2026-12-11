@@ -76,14 +76,14 @@ a { color: var(--gold); }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  color: var(--muted);
+  width: 34px;
+  height: 34px;
+  color: #d9d4d3;
   border: 0;
   background: none;
-  opacity: 0.85;
+  opacity: 1;
 }
-.icon-link:hover { color: var(--text); opacity: 1; }
+.icon-link:hover { color: #fff; transform: scale(1.08); }
 .icon-link:focus-visible { outline: 1px solid var(--gold-dim); outline-offset: 3px; }
 .tabs { display: flex; gap: 4px; flex: 1; }
 .tabs button {
