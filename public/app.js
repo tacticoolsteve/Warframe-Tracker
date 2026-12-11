@@ -828,7 +828,10 @@ function setIdModal(open) {
   if (!modal) return;
   modal.hidden = !open;
 }
-$("#id-help").addEventListener("click", () => setIdModal(true));
+$("#id-help").addEventListener("click", (e) => {
+  e.preventDefault();
+  setIdModal(true);
+});
 $("#id-modal-close").addEventListener("click", () => setIdModal(false));
 $("#id-modal").addEventListener("click", (e) => {
   if (e.target === $("#id-modal")) setIdModal(false);
@@ -874,17 +877,7 @@ masteryView.addEventListener("drop", async (e) => {
   loadProfile(id);
 });
 
-$("#m-link").addEventListener("click", async () => {
-  const id = mastery.profile?.id ?? localStorage.getItem(ACCOUNT_KEY) ?? "";
-  if (!id) return toast("Load a profile first", "err");
-  const url = `${location.origin}/?id=${id}`;
-  try {
-    await navigator.clipboard.writeText(url);
-    toast("Profile link copied", "ok");
-  } catch {
-    toast(url);
-  }
-});
+
 $("#m-id").addEventListener("keydown", (e) => {
   if (e.key === "Enter") $("#m-load").click();
 });

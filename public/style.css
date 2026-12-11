@@ -472,16 +472,7 @@ main { padding: 18px 20px 60px; max-width: 1500px; margin: 0 auto; }
 .help-line p { margin: 0 0 6px; }
 .help-line a { color: var(--gold); text-decoration: none; border-bottom: 1px dotted var(--gold-dim); }
 .help-line a:hover { border-bottom-color: var(--gold); }
-.help-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 12px;
-  border-bottom: 1px solid transparent;
-  cursor: pointer;
-}
-.help-link:hover { color: var(--gold); border-bottom-color: var(--gold); }
+
 
 /* Centred panel for the ID help. */
 .modal {
